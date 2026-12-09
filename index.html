@@ -323,10 +323,10 @@ function seqChanged(){try{localStorage.setItem('arqa-secuencia',JSON.stringify(s
   if(cur>=seq.length)cur=Math.max(0,seq.length-1);refresh()}
 function toggleSeq(id){const i=seq.indexOf(id);if(i<0){seq.push(id);toast(fragColor(DB.byId[id]),`Agregado a tu secuencia · ${seq.length}`)}else seq.splice(i,1);seqChanged()}
 function move(i,d){const j=i+d;if(j<0||j>=seq.length)return;[seq[i],seq[j]]=[seq[j],seq[i]];if(cur==i)cur=j;else if(cur==j)cur=i;seqChanged()}
-function stop(){clearInterval(timer);timer=null}
-function play(i){stop();if(!seq.length)return;cur=i;view='secuencia';focusFrag(seq[cur],true);const f=DB.byId[seq[cur]],T=Math.max(4,f.d);let t=0;
-  timer=setInterval(()=>{t+=.25;const b=document.querySelector('.prog i');if(b)b.style.width=Math.min(100,t/T*100)+'%';
-    if(t>=T){if(cur<seq.length-1)play(cur+1);else{stop();panel()}}},250);panel()}
+function stop(){timer=null}
+/* reproducir en cadena: abre el visor con cada video de la secuencia; al terminar el último vuelve al universo */
+function play(i){if(!seq.length)return;cur=i;view='secuencia';timer=true;focusFrag(seq[cur],true);
+  abrirVisor(seq[cur],false,()=>{if(cur<seq.length-1)play(cur+1);else{stop();cerrarVisor();panel();encuadre()}},{n:cur+1,t:seq.length});panel()}
 function sugerencias(){const last=seq[seq.length-1];if(!last)return[];const out=[];
   (DB.rel[last]||[]).forEach(([k,o])=>{if(!seq.includes(o))out.push([o,k=='d'?'dialoga con el último':'contrasta con el último'])});
   const f=DB.byId[last];DB.fragmentos.filter(g=>g.t==f.t&&!seq.includes(g.id)&&g.id!=last).slice(0,3).forEach(g=>out.push([g.id,'mismo tema']));
@@ -334,8 +334,7 @@ function sugerencias(){const last=seq[seq.length-1];if(!last)return[];const out=
 function secuenciaHTML(){if(!seq.length)return `<h2>Tu secuencia</h2><p>Arma tu propio recorrido por el archivo. Toca <b>+</b> junto a cualquier fragmento, o «Agregar a tu secuencia» en su ficha, y se irán encadenando en el orden que elijas. En el universo, un hilo blanco numerado los une.</p><p class="tc" style="white-space:normal">Puedes empezar por uno solo y seguir el hilo de lo que dialoga con él.</p>`;
   const f=DB.byId[seq[cur]],ts=[f.t,...f.ts].filter(t=>sel.has(t)),tot=seq.reduce((a,id)=>a+DB.byId[id].d,0);
   return `<div class="plate"><span class="mk">ARQ.A</span><span class="th">${esc((ts.length?ts:[f.t]).map(t=>DB.temas[t].nombre).join(' + '))}</span><b>${esc(f.ti)}</b><span class="who">${esc(DB.personas[f.p].nombre)} <span>· ${esc(DB.personas[f.p].cargo)}</span></span></div>
-  <div class="prog"><i></i></div>
-  <div class="ctrl"><button class="main" data-act="play">${timer?'En curso…':'Reproducir en cadena'}</button><button data-act="prev">Anterior</button><button data-act="next">Siguiente</button>${timer?'<button data-act="stop">Pausa</button>':''}</div>
+    <div class="ctrl"><button class="main" data-act="play">${timer?'En curso…':'Reproducir en cadena'}</button><button data-act="prev">Anterior</button><button data-act="next">Siguiente</button>${timer?'<button data-act="stop">Pausa</button>':''}</div>
   <div class="k">Tu secuencia · ${seq.length} fragmento${seq.length>1?'s':''} · ${Math.round(tot/60)} min</div>
   ${seq.map((id,i)=>{const g=DB.byId[id];return `<div class="sq${i==cur?' cur':''}"><span class="n">${i+1}</span><span class="dot" style="background:${fragColor(g)}"></span><button class="rel" data-go="${i}">${esc(g.ti)}<small>${esc(DB.personas[g.p].nombre)}</small></button><button class="mini" data-up="${i}" aria-label="Subir">↑</button><button class="mini" data-down="${i}" aria-label="Bajar">↓</button><button class="mini" data-del="${i}" aria-label="Quitar">×</button></div>`}).join('')}
   <div class="ctrl"><button data-act="share">Compartir esta secuencia</button><button data-act="clear">Vaciar</button></div><p class="tc" id="shareMsg" style="white-space:normal"></p>
@@ -360,17 +359,30 @@ function miniatura(f){const el=()=>document.querySelector(`.vp[data-vid="${f.id}
   if(m=f.v.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/))return pon(TH[f.id]=`https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`);
   if(/vimeo\.com/.test(f.v))fetch('https://vimeo.com/api/oembed.json?width=1280&url='+encodeURIComponent(f.v)).then(r=>r.json()).then(j=>pon(TH[f.id]=j.thumbnail_url)).catch(()=>{})}
 /* visor: el video al centro de la pantalla en HD, o a pantalla completa */
-function abrirVisor(id,full){const f=DB.byId[id],e=f&&f.v&&embed(f.v);if(!e)return;cerrarVisor();
+function vimeoAPI(){return window.Vimeo?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://player.vimeo.com/api/player.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+function abrirVisor(id,full,onEnd,pos){const f=DB.byId[id],e=f&&f.v&&embed(f.v);if(!e)return;
+  let d=$('#visor');const nuevo=!d;
+  if(nuevo){d=document.createElement('div');d.className='visor';d.id='visor';d.setAttribute('role','dialog');
+    d.innerHTML='<div class="vbox"><div class="vframe"></div><div class="vinfo"></div></div>';document.body.appendChild(d);
+    const c=G&&G.controls();if(c){d._rot=c.autoRotate;c.autoRotate=false}
+    d.addEventListener('click',ev=>{if(ev.target==d||ev.target.closest('[data-vclose]')){stop();cerrarVisor();panel();return}
+      if(ev.target.closest('[data-vfull]'))pantallaCompleta();
+      if(ev.target.closest('[data-vnext]')&&cur<seq.length-1)play(cur+1);
+      if(ev.target.closest('[data-vprev]')&&cur>0)play(cur-1)})}
+  d.setAttribute('aria-label','Video: '+f.ti);
+  d._onEnd=onEnd||(()=>{cerrarVisor();if(!on())encuadre()});
   const src=e+(e.includes('vimeo')?'&autoplay=1&quality=1080p':'&autoplay=1');
-  const d=document.createElement('div');d.className='visor';d.id='visor';d.setAttribute('role','dialog');d.setAttribute('aria-label','Video: '+f.ti);
-  d.innerHTML=`<div class="vbox"><div class="vframe"><iframe src="${esc(src)}" title="${esc(f.ti)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
-  <div class="vinfo"><div><b>${esc(f.ti)}</b><span>${esc(DB.personas[f.p].nombre)} · ${esc(DB.personas[f.p].cargo)}</span></div><button class="sp" data-vfull>⛶ Pantalla completa</button><button data-vclose aria-label="Cerrar">× Cerrar</button></div></div>`;
-  document.body.appendChild(d);const c=G&&G.controls();if(c){d._rot=c.autoRotate;c.autoRotate=false}
-  d.addEventListener('click',ev=>{if(ev.target==d||ev.target.closest('[data-vclose]'))cerrarVisor();if(ev.target.closest('[data-vfull]'))pantallaCompleta()});
-  if(full)pantallaCompleta();d.querySelector('[data-vclose]').focus()}
+  d.querySelector('.vframe').innerHTML=`<iframe src="${esc(src)}" title="${esc(f.ti)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+  d.querySelector('.vinfo').innerHTML=`<div><b>${esc(f.ti)}</b><span>${esc(DB.personas[f.p].nombre)} · ${esc(DB.personas[f.p].cargo)}</span></div>
+  <div class="vctl">${pos?`<span class="vpos">${pos.n} / ${pos.t}</span><button data-vprev${pos.n==1?' disabled':''}>[ ANTERIOR ]</button><button data-vnext${pos.n==pos.t?' disabled':''}>[ SIGUIENTE ]</button>`:''}<button data-vfull>⛶ Pantalla completa</button><button data-vclose aria-label="Cerrar">× Cerrar</button></div>`;
+  if(full&&nuevo)pantallaCompleta();
+  /* al terminar el video: siguiente de la secuencia, o cerrar y volver al universo */
+  if(e.includes('vimeo'))vimeoAPI().then(()=>{const ifr=d.querySelector('iframe');if(!ifr)return;
+    new Vimeo.Player(ifr).on('ended',()=>{if(document.body.contains(ifr))d._onEnd()})}).catch(()=>{});
+  if(!document.fullscreenElement)d.querySelector('[data-vclose]').focus()}
 function pantallaCompleta(){const fr=document.querySelector('#visor .vframe');if(!fr)return;(fr.requestFullscreen||fr.webkitRequestFullscreen||(()=>{})).call(fr)}
 function cerrarVisor(){const d=$('#visor');if(!d)return;if(document.fullscreenElement)document.exitFullscreen?.();const c=G&&G.controls();if(c&&d._rot!=null)c.autoRotate=d._rot;d.remove()}
-addEventListener('keydown',ev=>{if(ev.key=='Escape'&&$('#visor')&&!document.fullscreenElement)cerrarVisor()});
+addEventListener('keydown',ev=>{if(ev.key=='Escape'&&$('#visor')&&!document.fullscreenElement){stop();cerrarVisor();panel()}});
 function videoHTML(f){const e=f.v&&embed(f.v);
   if(e){setTimeout(()=>miniatura(f),0);return `<div class="video has vp" data-vid="${f.id}"><div class="vp-btns"><button data-ver="centro">▶ Ver en grande (HD)</button><button data-ver="full">⛶ Pantalla completa</button></div></div>`}
   if(f.v&&okUrl(f.v))return `<div class="video"><a href="${esc(f.v)}" target="_blank" rel="noopener">Ver el video ↗</a></div>`;
@@ -417,9 +429,9 @@ P.addEventListener('click',e=>{if(e.target.id=='otro'){nuevoReto();panel();retur
   const up=e.target.closest('[data-up]');if(up){move(+up.dataset.up,-1);return}
   const dn=e.target.closest('[data-down]');if(dn){move(+dn.dataset.down,1);return}
   const dl=e.target.closest('[data-del]');if(dl){const i=+dl.dataset.del;seq.splice(i,1);if(cur>i)cur--;seqChanged();return}
-  const go=e.target.closest('[data-go]');if(go){stop();cur=+go.dataset.go;focusFrag(seq[cur],true);panel();return}
+  const go=e.target.closest('[data-go]');if(go){cur=+go.dataset.go;if(timer)play(cur);else{focusFrag(seq[cur],true);panel()}return}
   const ac=e.target.closest('[data-act]');if(ac){const a=ac.dataset.act;
-    if(a=='play')play(cur);if(a=='stop'){stop();panel()}
+    if(a=='play')play(cur);if(a=='stop'){stop();cerrarVisor();panel()}
     if(a=='next'&&cur<seq.length-1){timer?play(cur+1):(cur++,focusFrag(seq[cur],true))}
     if(a=='prev'&&cur>0){timer?play(cur-1):(cur--,focusFrag(seq[cur],true))}
     if(a=='clear'){stop();seq=[];cur=0;seqChanged()}
