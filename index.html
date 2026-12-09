@@ -114,6 +114,18 @@ button{font:inherit;color:inherit;cursor:pointer}
 .lbl.s{font:800 13px Archivo,sans-serif;color:#0d0e10;background:#fff;border-radius:999px;padding:1px 7px;text-shadow:none}
 .video.has{border:0;padding:0;background:#000;overflow:hidden}.video iframe{width:100%;height:100%;border:0;display:block}
 .video a{color:var(--ink)}
+.vp{position:relative;background:#000 center/cover no-repeat;display:grid;place-items:center}
+.vp::after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.05),rgba(0,0,0,.55))}
+.vp-btns{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;align-items:center}
+.vp-btns button{background:rgba(13,14,16,.78);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:8px 16px;font-size:13px;min-height:38px}
+.vp-btns button:first-child{background:#eceae4;color:#0d0e10;border-color:#eceae4;font-weight:600}
+.vp-btns button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.visor{position:fixed;inset:0;z-index:30;background:rgba(5,5,6,.93);display:grid;place-items:center;padding:3vh 3vw}
+.vbox{width:min(92vw,calc((88vh - 70px)*16/9))}
+.vframe{aspect-ratio:16/9;background:#000;border-radius:6px;overflow:hidden}.vframe iframe{width:100%;height:100%;border:0;display:block}
+.vframe:fullscreen{border-radius:0}
+.vinfo{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}.vinfo b{display:block;font-size:17px}.vinfo span{color:var(--mute);font-size:13px}.vinfo .sp{margin-left:auto}
+.vinfo button{border:1px solid var(--line);background:none;border-radius:999px;padding:6px 14px;min-height:38px;font-size:13px}
 .lk-t{font:600 11.5px "Archivo Narrow",sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:10px 0 2px}
 .lk{display:block;border-top:1px solid var(--line);padding:8px 0;color:var(--ink);text-decoration:none;font-size:14px}
 .lk:hover,.lk:focus-visible{color:#fff;text-decoration:underline;outline:none}
@@ -336,8 +348,26 @@ function embed(v){let m;v=String(v||'');
     return `https://player.vimeo.com/video/${m[1]}?${h?'h='+h+'&':''}title=0&byline=0&portrait=0&dnt=1`}
   if(m=v.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/))return `https://www.youtube-nocookie.com/embed/${m[1]}?rel=0`;
   return null}
+/* miniatura del video (Vimeo vía oEmbed, YouTube directo) */
+const TH={};
+function miniatura(f){const el=()=>document.querySelector(`.vp[data-vid="${f.id}"]`);const pon=u=>{if(u&&el())el().style.backgroundImage=`url("${u}")`};
+  if(TH[f.id])return pon(TH[f.id]);let m;
+  if(m=f.v.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/))return pon(TH[f.id]=`https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`);
+  if(/vimeo\.com/.test(f.v))fetch('https://vimeo.com/api/oembed.json?width=1280&url='+encodeURIComponent(f.v)).then(r=>r.json()).then(j=>pon(TH[f.id]=j.thumbnail_url)).catch(()=>{})}
+/* visor: el video al centro de la pantalla en HD, o a pantalla completa */
+function abrirVisor(id,full){const f=DB.byId[id],e=f&&f.v&&embed(f.v);if(!e)return;cerrarVisor();
+  const src=e+(e.includes('vimeo')?'&autoplay=1&quality=1080p':'&autoplay=1');
+  const d=document.createElement('div');d.className='visor';d.id='visor';d.setAttribute('role','dialog');d.setAttribute('aria-label','Video: '+f.ti);
+  d.innerHTML=`<div class="vbox"><div class="vframe"><iframe src="${esc(src)}" title="${esc(f.ti)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
+  <div class="vinfo"><div><b>${esc(f.ti)}</b><span>${esc(DB.personas[f.p].nombre)} · ${esc(DB.personas[f.p].cargo)}</span></div><button class="sp" data-vfull>⛶ Pantalla completa</button><button data-vclose aria-label="Cerrar">× Cerrar</button></div></div>`;
+  document.body.appendChild(d);const c=G&&G.controls();if(c){d._rot=c.autoRotate;c.autoRotate=false}
+  d.addEventListener('click',ev=>{if(ev.target==d||ev.target.closest('[data-vclose]'))cerrarVisor();if(ev.target.closest('[data-vfull]'))pantallaCompleta()});
+  if(full)pantallaCompleta();d.querySelector('[data-vclose]').focus()}
+function pantallaCompleta(){const fr=document.querySelector('#visor .vframe');if(!fr)return;(fr.requestFullscreen||fr.webkitRequestFullscreen||(()=>{})).call(fr)}
+function cerrarVisor(){const d=$('#visor');if(!d)return;if(document.fullscreenElement)document.exitFullscreen?.();const c=G&&G.controls();if(c&&d._rot!=null)c.autoRotate=d._rot;d.remove()}
+addEventListener('keydown',ev=>{if(ev.key=='Escape'&&$('#visor')&&!document.fullscreenElement)cerrarVisor()});
 function videoHTML(f){const e=f.v&&embed(f.v);
-  if(e)return `<div class="video has"><iframe src="${esc(e)}" title="${esc(f.ti)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
+  if(e){setTimeout(()=>miniatura(f),0);return `<div class="video has vp" data-vid="${f.id}"><div class="vp-btns"><button data-ver="centro">▶ Ver en grande (HD)</button><button data-ver="full">⛶ Pantalla completa</button></div></div>`}
   if(f.v&&okUrl(f.v))return `<div class="video"><a href="${esc(f.v)}" target="_blank" rel="noopener">Ver el video ↗</a></div>`;
   return `<div class="video">Video pendiente · ${esc(f.id)}${f.i?`<br><span class="tc">${f.i} → ${f.o} · ${Math.round(f.d)} s</span>`:''}</div>`}
 /* para saber más: enlaces de la persona, del fragmento o de sus conceptos */
@@ -376,6 +406,7 @@ function ficha(id){const f=DB.byId[id],rel=DB.rel[id]||[];if(!seen.has(id)){seen
   ${f.r.length?`<div class="k">Referentes</div><p class="tc" style="white-space:normal">${esc(f.r.join(' · '))}</p>`:''}`;
   $('#back').onclick=()=>{focusId=null;G.nodeColor(G.nodeColor());panel();G.zoomToFit(900,40,n=>nodeActive(n)&&n.k!='r')}}
 P.addEventListener('click',e=>{if(e.target.id=='otro'){nuevoReto();panel();return}
+  const vb=e.target.closest('[data-ver]');if(vb){abrirVisor(vb.closest('[data-vid]').dataset.vid,vb.dataset.ver=='full');return}
   const v=e.target.closest('[data-view]');if(v){view=v.dataset.view;if(view=='secuencia'&&seq.length)focusFrag(seq[cur],true);panel();return}
   const ad=e.target.closest('[data-add]');if(ad){toggleSeq(ad.dataset.add);return}
   const up=e.target.closest('[data-up]');if(up){move(+up.dataset.up,-1);return}
