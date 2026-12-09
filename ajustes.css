@@ -28,3 +28,8 @@
 /* Nombre que aparece al pasar sobre un nodo: más grande y legible */
 .scene-tooltip{font:400 15px/1.35 Archivo,sans-serif!important;background:rgba(13,14,16,.92)!important;padding:10px 14px!important;border-radius:8px;border:1px solid #2a2b30;max-width:340px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .scene-tooltip b{display:block;font-size:19px;font-weight:800;line-height:1.15;margin-bottom:3px}
+
+/* Visor: controles a la derecha; en secuencia, posición y anterior/siguiente */
+.vctl{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.vpos{font:600 13px "Archivo Narrow",sans-serif;color:var(--mute);margin-right:4px}
+.vinfo button:disabled{opacity:.35;cursor:default}
