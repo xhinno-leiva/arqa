@@ -1,0 +1,15 @@
+/* Ajustes de diseño de ARQ.A: este archivo se carga después de los estilos de index.html y los reemplaza.
+   --pw es el ancho de la columna derecha (la ficha). */
+:root{--pw:clamp(400px,32vw,540px)}
+.top{inset:0 var(--pw) auto 0}
+#graph{inset:0 var(--pw) 0 0}
+.hint,.toast{left:calc((100vw - var(--pw))/2)}
+.panel{width:var(--pw);padding:26px 30px 34px}
+.panel h2{font-size:30px}
+.quote{font-size:15.5px}
+@media(max-width:760px){
+  .top{inset:0 0 auto 0}#graph{inset:0 0 42vh 0}
+  .hint,.toast{left:50%}
+  .panel{width:auto;padding:14px 18px 22px}
+  .panel h2{font-size:24px}
+}
