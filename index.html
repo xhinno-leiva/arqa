@@ -134,13 +134,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .edbtn.on{display:block}
 @media(max-width:760px){.edbtn{bottom:calc(42vh + 12px)}}
 </style>
-<link rel="stylesheet" href="ajustes.css">
+<script>document.write('<link rel="stylesheet" href="ajustes.css?v='+Math.floor(Date.now()/6e4)+'">')</script>
 <button class="edbtn" id="edbtn" aria-label="Agregar contenido al archivo" title="Agregar contenido">+</button>
 <aside class="panel" id="panel" aria-live="polite"></aside>
 <div class="toast" id="toast" role="status"><i></i><span></span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/3d-force-graph@1.80.2/dist/3d-force-graph.min.js"></script>
-<script src="config.js"></script>
+<script>document.write('<script src="config.js?v='+Math.floor(Date.now()/6e4)+'"><\/script>')</script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -167,7 +167,7 @@ const okUrl=u=>/^https?:\/\/[^\s"'<>]+$/i.test(String(u||'').trim());
 function extras(){if(!CFG.API)return Promise.resolve(null);
   const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);
   return fetch(CFG.API+'?accion=datos',{signal:ctl.signal}).then(r=>r.json()).catch(()=>null)}
-Promise.all([fetch('datos.json').then(r=>r.json()),extras()]).then(([d,x])=>{DB=d;DB.enlaces=DB.enlaces||[];if(x&&x.ok)mezclar(x);build()})
+Promise.all([fetch('datos.json?v='+Math.floor(Date.now()/6e4)).then(r=>r.json()),extras()]).then(([d,x])=>{DB=d;DB.enlaces=DB.enlaces||[];if(x&&x.ok)mezclar(x);build()})
   .catch(()=>{$('#hint').textContent='No se pudieron cargar los datos.'});
 
 function personaKey(v,cargo){const n=norm(v);if(!n)return null;
@@ -215,7 +215,7 @@ function build(){
     .linkDirectionalParticleColor(l=>l.k=='con'?'#ff3b3b':'#ffffff')
     .d3VelocityDecay(0.3)
     .onNodeClick(click).onBackgroundClick(()=>{focusId=null;panel()})
-    .onEngineStop(()=>{if(!G.__fit){G.__fit=1;G.zoomToFit(900,60)}});
+    .onEngineStop(()=>{if(!G.__fit){G.__fit=1;encuadre()}});
   G.d3Force('charge').strength(n=>n.k=='r'?-400:n.k=='t'?-160:n.k=='p'?-60:-14);
   G.d3Force('link').distance(l=>l.k=='rt'?70:l.k=='tf'?40:l.k=='ts'?90:l.k=='pf'?70:60).strength(l=>l.k=='ts'||l.k=='pf'?0.04:l.k=='dia'||l.k=='con'?0.03:0.6);
   const c=G.controls();c.autoRotate=true;c.autoRotateSpeed=0.5;
@@ -223,7 +223,11 @@ function build(){
   resize();addEventListener('resize',resize);
   labels=N.filter(n=>n.k!='f').map(n=>{const el=document.createElement('div');el.className='lbl '+n.k;el.textContent=n.name;if(n.k=='t')el.style.color=TC[n.id];$('#labels').appendChild(el);return{n,el}});
   requestAnimationFrame(loop);if(seq.length)seqChanged();panel();
+  setTimeout(()=>{if(!focusId&&!on())encuadre()},3500);
 }
+/* encuadre: el universo llena el espacio disponible (sin contar las voces sueltas), y luego se acerca un poco */
+function encuadre(f=n=>n.k!='p',k=.84){G.zoomToFit(800,0,f);setTimeout(()=>{const c=G.camera().position,t=G.controls().target;
+  G.cameraPosition({x:t.x+(c.x-t.x)*k,y:t.y+(c.y-t.y)*k,z:t.z+(c.z-t.z)*k},{x:t.x,y:t.y,z:t.z},700)},850)}
 function resize(){const r=$('#graph').getBoundingClientRect();G.width(r.width).height(r.height)}
 
 /* estado */
@@ -256,7 +260,7 @@ function refresh(){G.nodeVal(G.nodeVal()).nodeColor(G.nodeColor()).linkVisibilit
   $('#hint').textContent=on()?'':'Enciende dos temas y mira qué color sale donde se cruzan · arrastra para girar';
   checkGame();
   if(view=='secuencia'){panel();return}
-  if(on())setTimeout(()=>G.zoomToFit(900,40,n=>nodeActive(n)&&n.k!='r'),60);else G.zoomToFit(900,60);
+  if(on())setTimeout(()=>G.zoomToFit(900,20,n=>nodeActive(n)&&n.k!='r'),60);else encuadre();
   panel()}
 const temasDe=r=>Object.keys(DB.temas).filter(t=>DB.temas[t].region==r);
 
@@ -405,7 +409,7 @@ function ficha(id){const f=DB.byId[id],rel=DB.rel[id]||[];if(!seen.has(id)){seen
   <div class="k">Temas</div>${[f.t,...f.ts].map(t=>`<button class="rel" data-t="${t}"><span class="dot" style="background:${TC[t]}"></span>${esc(DB.temas[t].nombre)}${sel.has(t)?' · encendido':''}</button>`).join('')}
   ${f.c.length?`<div class="k">Conceptos</div><p class="tc" style="white-space:normal">${esc(f.c.map(c=>c.replace(/_/g,' ')).join(' · '))}</p>`:''}
   ${f.r.length?`<div class="k">Referentes</div><p class="tc" style="white-space:normal">${esc(f.r.join(' · '))}</p>`:''}`;
-  $('#back').onclick=()=>{focusId=null;G.nodeColor(G.nodeColor());panel();G.zoomToFit(900,40,n=>nodeActive(n)&&n.k!='r')}}
+  $('#back').onclick=()=>{focusId=null;G.nodeColor(G.nodeColor());panel();G.zoomToFit(900,20,n=>nodeActive(n)&&n.k!='r')}}
 P.addEventListener('click',e=>{if(e.target.id=='otro'){nuevoReto();panel();return}
   const vb=e.target.closest('[data-ver]');if(vb){abrirVisor(vb.closest('[data-vid]').dataset.vid,vb.dataset.ver=='full');return}
   const v=e.target.closest('[data-view]');if(v){view=v.dataset.view;if(view=='secuencia'&&seq.length)focusFrag(seq[cur],true);panel();return}
@@ -430,7 +434,7 @@ P.addEventListener('click',e=>{if(e.target.id=='otro'){nuevoReto();panel();retur
 {const q=new URLSearchParams(location.search);let ed=false;
   try{if(q.has('editar'))localStorage.setItem('arqa-editor','1');if(q.has('salir'))localStorage.removeItem('arqa-editor');ed=localStorage.getItem('arqa-editor')=='1'}catch(e){ed=q.has('editar')}
   if(ed){const b=$('#edbtn');b.classList.add('on');
-    b.onclick=()=>{if(!DB)return;if(window.ARQA_EDITOR)return ARQA_EDITOR.abrir();const s=document.createElement('script');s.src='editor.js?v=1';s.onload=()=>ARQA_EDITOR.abrir();document.body.appendChild(s)}}}
+    b.onclick=()=>{if(!DB)return;if(window.ARQA_EDITOR)return ARQA_EDITOR.abrir();const s=document.createElement('script');s.src='editor.js?v='+Math.floor(Date.now()/6e4);s.onload=()=>ARQA_EDITOR.abrir();document.body.appendChild(s)}}}
 }
 </script>
 </body>
