@@ -13,3 +13,14 @@
   .panel{width:auto;padding:14px 18px 22px}
   .panel h2{font-size:24px}
 }
+
+/* Miniatura del video: el cuadro completo, sin recorte; botones [ HD ] y [ FULL ] debajo */
+.video.has.vp{background-size:contain;overflow:visible;margin-bottom:60px}
+.vp::after{display:none}
+.vp-btns{position:absolute;left:0;top:calc(100% + 10px);flex-direction:row;gap:8px}
+.vp-btns button,.vinfo [data-vfull]{font-size:0;padding:0 18px;min-height:38px;background:none;border:1px solid #44454b;color:var(--ink);border-radius:999px}
+.vp-btns button::after,.vinfo [data-vfull]::after{font:600 13px Archivo,sans-serif;letter-spacing:.08em}
+.vp-btns button:first-child{background:#eceae4;border-color:#eceae4;color:#0d0e10}
+.vp-btns button:first-child::after{content:"[ HD ]"}
+.vp-btns button:last-child::after,.vinfo [data-vfull]::after{content:"[ FULL ]"}
+.vp-btns button:hover,.vinfo [data-vfull]:hover{border-color:var(--ink)}
