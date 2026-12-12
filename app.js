@@ -184,10 +184,10 @@ function ficheroGrid(){const g=$('#grid');
   g.innerHTML=FR.map(f=>`<button class="r" tabindex="-1" data-id="${f.id}" style="background:${fondo(f)}" aria-label="${esc(f.id)} · ${esc(f.ti)} · ${esc(persona(f).nombre)}"></button>`).join('');
   RECTS=[...g.children];g.style.touchAction='none';rovingGrid();
   g.addEventListener('keydown',navGrid);
-  g.addEventListener('pointerover',e=>{if(e.pointerType=='touch')return;const r=e.target.closest('.r');if(r)verPrev(r)});
+  /* la miniatura sale solo con el mouse; no sobre el fragmento ya abierto (ese se ve abajo) */
+  g.addEventListener('pointerover',e=>{if(e.pointerType=='touch')return;const r=e.target.closest('.r');if(r&&!r.classList.contains('sel'))verPrev(r);else cerrarPrev()});
   g.addEventListener('pointerleave',()=>cerrarPrev());
-  g.addEventListener('focusin',e=>{const r=e.target.closest('.r');if(r&&r.matches(':focus-visible'))verPrev(r)});
-  g.addEventListener('focusout',()=>cerrarPrev());
+  /* con las flechas no se muestra miniatura: el borde blanco indica dónde estás y la ficha de abajo lo muestra */
   g.addEventListener('click',e=>{const r=e.target.closest('.r');if(r&&!toque.usado&&!r.classList.contains('off')){abrir(r.dataset.id);if(e.detail===0)requestAnimationFrame(()=>$('#cvid')?.focus())}});
   /* teléfono: deslizar el dedo muestra las miniaturas; un toque abre el fragmento */
   let toque={id:null,x:0,y:0,mov:false,usado:false};
