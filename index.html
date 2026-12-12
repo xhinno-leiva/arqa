@@ -300,6 +300,16 @@ details.pl[open]>summary::after{content:"–"}
 .firmas .m{--u:url(img/mincap.png);height:clamp(66px,8.5vh,180px);aspect-ratio:323/295}
 .firmas .d{--u:url(img/dereojo.png);height:clamp(74px,9.6vh,204px);aspect-ratio:304/400}
 @media (max-width:760px){.firmas{bottom:clamp(24px,6vh,64px);gap:clamp(56px,16vw,96px)}}
+
+/* teléfono: barra de Explorar en una fila (Menú · Archivo|Sinapsis · Temas); la secuencia se abre desde la ficha, la grilla o el panel */
+.seqgrid{display:none}
+@media (max-width:760px){
+  #v-explorar .bar #irSeq{display:none}
+  #v-explorar .bar .mn,#v-explorar .bar #abreFiltros{border:0;border-radius:0;font:400 11.5px Archivo,sans-serif;letter-spacing:.2em;text-transform:uppercase;text-decoration:none;display:inline-flex;align-items:center;line-height:1;min-height:40px;padding:10px 0;color:var(--ink)}
+  #v-explorar .bar #abreFiltros[data-n]::after{top:7px;right:-9px;width:7px;height:7px}
+  #v-explorar .bar .seg button{padding:8px 12px;font-size:11px;letter-spacing:.16em}
+  #fichero:not(.abierto) .seqgrid.si{display:inline-block;margin-top:14px;font:400 12.5px Archivo,sans-serif;letter-spacing:.2em;color:var(--ink);text-decoration:none;padding:10px 6px}
+}
 </style>
 </head>
 <body>
@@ -394,6 +404,7 @@ details.pl[open]>summary::after{content:"–"}
     <div class="ftop">
       <div class="cuenta"><b id="nSel">112</b><span>fragmentos seleccionados</span></div>
       <div class="grid" id="grid" role="list" aria-label="Fragmentos"></div>
+      <a class="seqgrid" id="seqGrid" href="#secuencia">[ TU SECUENCIA · <span>0</span> ]</a>
       <div class="leyenda"><span><i></i>misma voz</span><span class="d"><i></i>dialoga o contrasta</span><span>encendidos: comparten un tema</span><span class="tenue"><i></i>activos sin relación</span></div>
     </div>
     <div class="fdet" id="fdet" aria-live="polite"></div>
@@ -417,6 +428,6 @@ details.pl[open]>summary::after{content:"–"}
 </div>
 <div class="toast" id="toast" role="status"><i></i><span></span></div>
 
-<script src="app.js?v=20261212h"></script>
+<script src="app.js?v=20261212i"></script>
 </body>
 </html>

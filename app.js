@@ -325,7 +325,7 @@ function copiarCita(b){const c=cita(DB.byId[b.dataset.copiar]);let pr;
   .finally(()=>setTimeout(()=>{b.textContent='[ COPIAR CITA ]'},2600))}
 
 /* ===== página Tu secuencia: elegir qué ver, reproducir y volver ===== */
-function cuentaSeq(){const n=$('#nSeq');if(n)n.textContent=seq.length?' · '+seq.length:''}
+function cuentaSeq(){const n=$('#nSeq');if(n)n.textContent=seq.length?' · '+seq.length:'';const g=$('#seqGrid');if(g){g.classList.toggle('si',seq.length>0);g.querySelector('span').textContent=seq.length}}
 function confirmarLimpiar(b){if(b.dataset.ok)return true;b.dataset.ok='1';const t=b.textContent;b.textContent='¿Seguro? Toca de nuevo';
   setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent=t}},4000);return false}
 function limpiarSeq(){seq=[];cur=0;omit.clear();seqChanged();if(G&&modo=='neuronal')panelN()}
