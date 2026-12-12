@@ -124,6 +124,9 @@ a{color:inherit}
 .r.voz{outline:1px solid rgba(233,231,225,.85)}
 .r.rel{outline:1px dashed rgba(233,231,225,.85)}
 .r.sel{outline:2px solid #fff;outline-offset:3px;opacity:1}
+/* foco del teclado en la malla: el borde blanco sigue a las flechas */
+.r:focus-visible{outline:2px solid #fff;outline-offset:3px;opacity:1;z-index:2;transform:scale(1.06)}
+.r.sel:focus-visible{outline-width:3px}
 .leyenda{display:none;gap:18px;justify-content:center;color:var(--mute);font-size:12.5px;margin-top:14px;flex-wrap:wrap}
 .leyenda .tenue i{outline:0;opacity:.3;background:#ccc}
 .leyenda i{display:inline-block;width:10px;height:13px;margin-right:7px;vertical-align:-2px;outline:1px solid #ccc;outline-offset:1px}
