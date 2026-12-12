@@ -307,7 +307,7 @@ function enVisor(id){const f=DB.byId[id];if(!f)return;V.id=id;pararVisor();const
     pl.setVolume(1).catch(()=>{});pl.setCurrentTime(0).catch(()=>{});pl.play().catch(()=>{});
     pl.on('playing',entrada);
     pl.on('timeupdate',d=>{$('#vprog').style.width=(d.percent*100)+'%';
-      if(!V.saliendo&&d.duration&&d.duration-d.seconds<FUNDE/1000+.15)salida(pl)});
+      if(!V.saliendo&&d.duration&&d.duration-d.seconds<FUNDE/1000+.3)salida(pl)});
     pl.on('ended',terminado);
     precargar()}).catch(()=>entrada())}
 function crearFrame(f,auto){const fr=document.createElement('iframe');fr.src=embed(f,auto);fr.setAttribute('allow','autoplay; fullscreen; picture-in-picture');fr.allowFullscreen=true;fr.title=f.ti;return fr}
@@ -330,8 +330,8 @@ function terminado(){pararVisor();if(V.cadena&&V.i<V.cadena.length-1)return move
 function mover(d,yaNegro){const j=V.i+d;if(!V.cadena||j<0||j>=V.cadena.length)return;const fu=$('#fundido');
   if(!yaNegro&&V.player)salida(V.player);fu.classList.add('on');
   setTimeout(()=>{V.i=j;enVisor(V.cadena[j])},QUIETO||yaNegro?0:FUNDE)}
-function cerrarVisor(){pararVisor();limpiarPre();V.id=null;V.fin=null;V.saliendo=false;$('#fundido').classList.remove('on');const v=$('#visor');v.classList.remove('vis');if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});
-  setTimeout(()=>{if(!v.classList.contains('vis')){v.classList.remove('on');$('#vvid').innerHTML=''}},QUIETO?0:500)}
+function cerrarVisor(){pararVisor();limpiarPre();V.id=null;V.fin=null;V.saliendo=false;$('#fundido').classList.add('on');const v=$('#visor');v.classList.remove('vis');if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});
+  setTimeout(()=>{if(!v.classList.contains('vis')){v.classList.remove('on');$('#vvid').innerHTML='';velo()}},QUIETO?0:500)}
 function pantallaCompleta(){const v=$('#visor');(v.requestFullscreen||v.webkitRequestFullscreen)?.call(v)?.catch?.(()=>{})}
 $('#vcerrar').onclick=cerrarVisor;
 $('#vbot').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('vfull' in b.dataset)pantallaCompleta();if(b.dataset.vmov)mover(+b.dataset.vmov)};
