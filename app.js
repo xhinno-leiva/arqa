@@ -322,8 +322,14 @@ function rovingGrid(){const on=RECTS.filter(r=>!r.classList.contains('off'));con
   RECTS.forEach(r=>r.tabIndex=r===cur?0:-1)}
 function colsGrid(){const t=RECTS[0]?.offsetTop;let n=0;for(const r of RECTS){if(r.offsetTop!==t)break;n++}return Math.max(1,n)}
 function navGrid(e){const r=e.target.closest('.r');if(!r)return;const i=RECTS.indexOf(r),c=colsGrid();
-  const paso={ArrowRight:1,ArrowLeft:-1,ArrowDown:c,ArrowUp:-c}[e.key];let j=null;
-  if(paso){j=i;do{j+=paso}while(RECTS[j]&&RECTS[j].classList.contains('off'))}
+  const paso={ArrowRight:1,ArrowLeft:-1}[e.key],vert={ArrowDown:1,ArrowUp:-1}[e.key],act=x=>x&&!x.classList.contains('off');let j=null;
+  if(paso){j=i;do{j+=paso}while(RECTS[j]&&!act(RECTS[j]))}
+  else if(vert){/* baja o sube a la fila siguiente que tenga alguno encendido, al más cercano en columna */
+    const col=i%c,filas=Math.ceil(RECTS.length/c);
+    for(let f=Math.floor(i/c)+vert;f>=0&&f<filas&&j===null;f+=vert){let mejor=null,dist=1e9;
+      for(let k=f*c;k<Math.min(f*c+c,RECTS.length);k++){if(!act(RECTS[k]))continue;const d=Math.abs(k%c-col);if(d<dist){dist=d;mejor=k}}
+      if(mejor!==null)j=mejor}
+    if(j===null){e.preventDefault();e.stopPropagation();return}}
   else if(e.key=='Home')j=RECTS.findIndex(x=>!x.classList.contains('off'));
   else if(e.key=='End'){j=RECTS.length-1;while(j>0&&RECTS[j].classList.contains('off'))j--}
   else return;

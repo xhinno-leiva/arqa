@@ -103,6 +103,8 @@ a{color:inherit}
 .tema:hover{background:var(--b1,color-mix(in srgb,var(--c) 75%,var(--deep)));color:var(--t1,#f4f2ec)}
 .tema[aria-pressed=true]{background:var(--b2,var(--c));color:var(--t2,#10151b);font-weight:600;border-color:var(--b2,var(--c))}
 .tema[aria-pressed=true]{box-shadow:0 0 0 2px var(--deep),0 0 0 4px var(--ink)}
+.algun .tema[aria-pressed=false]{background:transparent;border:1px solid var(--b2,var(--c));color:#e9e7e1}
+.algun .tema[aria-pressed=false]:hover{background:color-mix(in srgb,var(--c) 18%,transparent)}
 .limpiar{margin-top:14px;font-size:13px;color:var(--mute);text-decoration:underline;text-underline-offset:4px;min-height:36px}
 .mostrar{display:none}
 .zona{position:absolute;top:60px;left:272px;right:0;bottom:0}
@@ -441,6 +443,6 @@ details.pl[open]>summary::after{content:"–"}
 </div>
 <div class="toast" id="toast" role="status"><i></i><span></span></div>
 
-<script src="app.js?v=20261212l"></script>
+<script src="app.js?v=20261212m"></script>
 </body>
 </html>
