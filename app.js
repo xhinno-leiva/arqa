@@ -288,23 +288,46 @@ addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;
     const i=RECTS.findIndex(r=>r.dataset.id==selId),j=i<0?null:vecinoVertical(i,e.key=='ArrowUp'?-1:1);if(j!==null){e.preventDefault();abrir(RECTS[j].dataset.id)}}});
 
 /* ===== visor (fondo negro, sin bordes; encadena la secuencia y se cierra al terminar) ===== */
-const V={cadena:null,i:0,timer:null,player:null,id:null,fin:null};
+const V={cadena:null,i:0,timer:null,player:null,id:null,fin:null,next:null,saliendo:false};
 function abrirVisor(id,cadena,fin){const v=$('#visor');V.fin=fin||null;V.cadena=cadena&&cadena.length>1?cadena:null;V.i=V.cadena?Math.max(0,V.cadena.indexOf(id)):0;
   v.classList.add('on');requestAnimationFrame(()=>v.classList.add('vis'));enVisor(id);$('#vcerrar').focus()}
 function enVisor(id){const f=DB.byId[id];if(!f)return;V.id=id;pararVisor();const p=persona(f),box=$('#vvid');
   $('#vpos').textContent=(V.cadena?`${V.i+1} / ${V.cadena.length} · `:'')+f.ti+' · '+p.nombre;$('#vprog').style.width='0';
   $('#vbot').innerHTML=`<button class="bt" data-vfull>[ FULL ]</button>`+(V.cadena?`<button class="bt" data-vmov="-1" ${V.i==0?'disabled':''}>[ ANTERIOR ]</button><button class="bt" data-vmov="1" ${V.i>=V.cadena.length-1?'disabled':''}>[ SIGUIENTE ]</button>`:'');
   if(V.cadena&&V.cadena===seq){cur=V.i;if(modo=='neuronal')panelN()}
-  if(PREVIEW||!f.v){box.innerHTML=placa(f,false)+`<div class="aviso">${AVISO} Duración ${mmss(f.d)}.</div>`;
-    const T=Math.max(4,f.d||10);let t=0;V.timer=setInterval(()=>{t+=.25;$('#vprog').style.width=Math.min(100,t/T*100)+'%';if(t>=T)terminado()},250);return}
-  box.innerHTML=`<iframe src="${esc(embed(f,true))}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(f.ti)}"></iframe>`;
-  sdk().then(Vm=>{if(V.id!=id||!Vm)return;const pl=new Vm.Player(box.querySelector('iframe'));V.player=pl;
-    pl.on('timeupdate',d=>{$('#vprog').style.width=(d.percent*100)+'%'});pl.on('ended',terminado)}).catch(()=>{})}
-function pararVisor(){clearInterval(V.timer);V.timer=null;if(V.player){try{V.player.off('ended');V.player.off('timeupdate')}catch(e){}V.player=null}}
-function terminado(){pararVisor();if(V.cadena&&V.i<V.cadena.length-1)return mover(1);const fin=V.fin;cerrarVisor();if(fin)fin()}
-function mover(d){const j=V.i+d;if(!V.cadena||j<0||j>=V.cadena.length)return;const fu=$('#fundido');fu.classList.add('on');
-  setTimeout(()=>{V.i=j;enVisor(V.cadena[j]);fu.classList.remove('on')},QUIETO?0:600)}
-function cerrarVisor(){pararVisor();V.id=null;V.fin=null;const v=$('#visor');v.classList.remove('vis');if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});
+  if(PREVIEW||!f.v){limpiarPre();box.innerHTML=placa(f,false)+`<div class="aviso">${AVISO} Duración ${mmss(f.d)}.</div>`;entrada();
+    const T=Math.max(4,f.d||10);let t=0;V.timer=setInterval(()=>{t+=.25;$('#vprog').style.width=Math.min(100,t/T*100)+'%';if(V.cadena&&V.i<V.cadena.length-1&&T-t<=.75&&!V.saliendo)salida();if(t>=T)terminado()},250);return}
+  /* si el siguiente ya estaba precargado, se usa ese reproductor: no hay espera ni pantallazo */
+  let fr=null,pl=null;if(V.next&&V.next.id==id){fr=V.next.fr;pl=V.next.pl;V.next=null}
+  [...box.children].forEach(x=>{if(x!==fr)x.remove()});
+  if(!fr){fr=crearFrame(f,true);box.appendChild(fr)}
+  fr.classList.remove('pre');
+  sdk().then(Vm=>{if(V.id!=id||!Vm){entrada();return}pl=pl||new Vm.Player(fr);V.player=pl;
+    try{pl.off('playing');pl.off('timeupdate');pl.off('ended')}catch(e){}
+    pl.setVolume(1).catch(()=>{});pl.setCurrentTime(0).catch(()=>{});pl.play().catch(()=>{});
+    pl.on('playing',entrada);
+    pl.on('timeupdate',d=>{$('#vprog').style.width=(d.percent*100)+'%';
+      if(V.cadena&&V.i<V.cadena.length-1&&!V.saliendo&&d.duration&&d.duration-d.seconds<.8)salida(pl)});
+    pl.on('ended',terminado);
+    precargar()}).catch(()=>entrada())}
+function crearFrame(f,auto){const fr=document.createElement('iframe');fr.src=embed(f,auto);fr.setAttribute('allow','autoplay; fullscreen; picture-in-picture');fr.allowFullscreen=true;fr.title=f.ti;return fr}
+/* precarga el siguiente de la secuencia, en silencio y oculto, para que parta sin pausa */
+function precargar(){if(!V.cadena||V.i>=V.cadena.length-1)return;const nf=DB.byId[V.cadena[V.i+1]];if(!nf||!nf.v||PREVIEW)return;
+  if(V.next&&V.next.id==nf.id)return;limpiarPre();const fr=crearFrame(nf,false);fr.classList.add('pre');$('#vvid').appendChild(fr);
+  const n={id:nf.id,fr,pl:null};V.next=n;
+  sdk().then(Vm=>{if(V.next!==n||!Vm)return;n.pl=new Vm.Player(fr);
+    n.pl.ready().then(()=>n.pl.setVolume(0)).then(()=>n.pl.play()).then(()=>setTimeout(()=>{if(V.next===n)n.pl.pause().then(()=>n.pl.setCurrentTime(0)).catch(()=>{})},1200)).catch(()=>{})}).catch(()=>{})}
+function limpiarPre(){if(V.next){try{V.next.fr.remove()}catch(e){}V.next=null}}
+/* fundidos: salida a negro (imagen y sonido) y entrada desde negro cuando el siguiente ya está reproduciendo */
+let tEntrada=0;
+function salida(pl){V.saliendo=true;$('#fundido').classList.add('on');if(!pl||QUIETO)return;let v=1;const t=setInterval(()=>{v=Math.max(0,v-.12);pl.setVolume(v).catch(()=>{});if(v<=0)clearInterval(t)},60)}
+function entrada(){clearTimeout(tEntrada);V.saliendo=false;$('#fundido').classList.remove('on')}
+function pararVisor(){clearInterval(V.timer);V.timer=null;if(V.player){try{V.player.off('ended');V.player.off('timeupdate');V.player.off('playing')}catch(e){}V.player=null}}
+function terminado(){pararVisor();if(V.cadena&&V.i<V.cadena.length-1)return mover(1,true);const fin=V.fin;cerrarVisor();if(fin)fin()}
+function mover(d,yaNegro){const j=V.i+d;if(!V.cadena||j<0||j>=V.cadena.length)return;const fu=$('#fundido');
+  if(!yaNegro&&V.player)salida(V.player);fu.classList.add('on');
+  setTimeout(()=>{V.i=j;enVisor(V.cadena[j]);clearTimeout(tEntrada);tEntrada=setTimeout(entrada,6000)},QUIETO||yaNegro?0:600)}
+function cerrarVisor(){pararVisor();limpiarPre();V.id=null;V.fin=null;V.saliendo=false;$('#fundido').classList.remove('on');const v=$('#visor');v.classList.remove('vis');if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});
   setTimeout(()=>{if(!v.classList.contains('vis')){v.classList.remove('on');$('#vvid').innerHTML=''}},QUIETO?0:500)}
 function pantallaCompleta(){const v=$('#visor');(v.requestFullscreen||v.webkitRequestFullscreen)?.call(v)?.catch?.(()=>{})}
 $('#vcerrar').onclick=cerrarVisor;
