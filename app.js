@@ -281,7 +281,11 @@ $('#fdet').addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.tar
 addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;
   if(e.key=='Escape'){if($('#visor').classList.contains('on'))return cerrarVisor();if($('#filtros').classList.contains('abre'))return $('#filtros').classList.remove('abre');if(vista=='explorar'&&modo=='fichero'&&selId)return cerrarDet()}
   if(vista=='explorar'&&modo=='fichero'&&selId&&!$('#visor').classList.contains('on')&&(e.key=='ArrowLeft'||e.key=='ArrowRight')){
-    const L=lista(),i=L.findIndex(x=>x.id==selId),j=i+(e.key=='ArrowLeft'?-1:1);if(L[j]){e.preventDefault();abrir(L[j].id)}}});
+    const L=lista(),i=L.findIndex(x=>x.id==selId),j=i+(e.key=='ArrowLeft'?-1:1);if(L[j]){e.preventDefault();abrir(L[j].id)}}
+  /* arriba y abajo: igual que izquierda y derecha, mueven el fragmento abierto por la malla */
+  const ae=document.activeElement;
+  if(vista=='explorar'&&modo=='fichero'&&selId&&!$('#visor').classList.contains('on')&&(e.key=='ArrowUp'||e.key=='ArrowDown')&&(ae===document.body||ae.closest('.centro,.nav'))){
+    const i=RECTS.findIndex(r=>r.dataset.id==selId),j=i<0?null:vecinoVertical(i,e.key=='ArrowUp'?-1:1);if(j!==null){e.preventDefault();abrir(RECTS[j].dataset.id)}}});
 
 /* ===== visor (fondo negro, sin bordes; encadena la secuencia y se cierra al terminar) ===== */
 const V={cadena:null,i:0,timer:null,player:null,id:null,fin:null};
@@ -321,15 +325,16 @@ let tt;function toast(c,msg){const t=$('#toast');t.querySelector('i').style.back
 function rovingGrid(){const on=RECTS.filter(r=>!r.classList.contains('off'));const cur=RECTS.find(r=>r.tabIndex==0&&!r.classList.contains('off'))||RECTS.find(r=>r.dataset.id==selId)||on[0]||RECTS[0];
   RECTS.forEach(r=>r.tabIndex=r===cur?0:-1)}
 function colsGrid(){const t=RECTS[0]?.offsetTop;let n=0;for(const r of RECTS){if(r.offsetTop!==t)break;n++}return Math.max(1,n)}
+/* fila siguiente (arriba o abajo) que tenga alguno encendido, al más cercano en columna */
+function vecinoVertical(i,vert){const c=colsGrid(),col=i%c,filas=Math.ceil(RECTS.length/c),act=x=>x&&!x.classList.contains('off');
+  for(let f=Math.floor(i/c)+vert;f>=0&&f<filas;f+=vert){let mejor=null,dist=1e9;
+    for(let k=f*c;k<Math.min(f*c+c,RECTS.length);k++){if(!act(RECTS[k]))continue;const d=Math.abs(k%c-col);if(d<dist){dist=d;mejor=k}}
+    if(mejor!==null)return mejor}
+  return null}
 function navGrid(e){const r=e.target.closest('.r');if(!r)return;const i=RECTS.indexOf(r),c=colsGrid();
   const paso={ArrowRight:1,ArrowLeft:-1}[e.key],vert={ArrowDown:1,ArrowUp:-1}[e.key],act=x=>x&&!x.classList.contains('off');let j=null;
   if(paso){j=i;do{j+=paso}while(RECTS[j]&&!act(RECTS[j]))}
-  else if(vert){/* baja o sube a la fila siguiente que tenga alguno encendido, al más cercano en columna */
-    const col=i%c,filas=Math.ceil(RECTS.length/c);
-    for(let f=Math.floor(i/c)+vert;f>=0&&f<filas&&j===null;f+=vert){let mejor=null,dist=1e9;
-      for(let k=f*c;k<Math.min(f*c+c,RECTS.length);k++){if(!act(RECTS[k]))continue;const d=Math.abs(k%c-col);if(d<dist){dist=d;mejor=k}}
-      if(mejor!==null)j=mejor}
-    if(j===null){e.preventDefault();e.stopPropagation();return}}
+  else if(vert){j=vecinoVertical(i,vert);if(j===null){e.preventDefault();e.stopPropagation();return}}
   else if(e.key=='Home')j=RECTS.findIndex(x=>!x.classList.contains('off'));
   else if(e.key=='End'){j=RECTS.length-1;while(j>0&&RECTS[j].classList.contains('off'))j--}
   else return;
