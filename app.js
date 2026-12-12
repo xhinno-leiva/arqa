@@ -39,7 +39,7 @@ const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 function setHash(h){try{history.replaceState(null,'',h||location.pathname+location.search)}catch(e){}}
 
 let DB=null,FR=[],sel=new Set(),selId=null,modo='fichero',vista='inicio';
-let seq=[],cur=0;
+let seq=[],cur=0,origen='fichero';const omit=new Set(load('arqa-omitidos'));
 
 /* rectángulo: mitad superior el tema principal, el resto repartido entre los temas asociados */
 function fondo(f){const ts=f.ts||[];if(!ts.length)return PALETA[f.t];
@@ -64,7 +64,7 @@ function sdk(){return SDK??=new Promise((ok,no)=>{if(PREVIEW)return no();const s
   s.src='https://cdn.jsdelivr.net/npm/@vimeo/player@2/dist/player.min.js';s.onload=()=>ok(window.Vimeo);s.onerror=no;document.head.appendChild(s)})}
 
 /* ===== carga ===== */
-fetch('datos.json?v=20261212a').then(r=>r.json()).then(d=>{DB=d;preparar();route()}).catch(()=>{route();const g=$('#grid');if(g)g.textContent='No se pudieron cargar los datos.'});
+fetch('datos.json?v=20261212c').then(r=>r.json()).then(d=>{DB=d;preparar();route()}).catch(()=>{route();const g=$('#grid');if(g)g.textContent='No se pudieron cargar los datos.'});
 addEventListener('hashchange',route);
 
 function preparar(){
@@ -72,7 +72,7 @@ function preparar(){
   DB.byId={};FR.forEach(f=>DB.byId[f.id]=f);
   DB.rel={};DB.relaciones.forEach(([t,a,b,m])=>{(DB.rel[a]??=[]).push([t,b,m]);(DB.rel[b]??=[]).push([t,a,m])});
   seq=load('arqa-secuencia').filter(id=>DB.byId[id]);
-  creditos();filtros();ficheroGrid();rostros();
+  creditos();filtros();ficheroGrid();rostros();cuentaSeq();
 }
 
 /* ===== portada: el punto del logo pasa por los colores ===== */
@@ -83,21 +83,24 @@ function preparar(){
 function route(){const h=decodeURIComponent(location.hash.slice(1));
   let v='inicio';
   if(h=='menu')v='menu';else if(h=='acerca')v='acerca';else if(h=='creditos')v='creditos';
+  else if(h=='secuencia'||h.startsWith('s-'))v='secuencia';
   else if(h=='fichero'||/^F\d{3}$/.test(h)){v='explorar';modo='fichero'}
-  else if(h=='neuronal'||h.startsWith('s-')){v='explorar';modo='neuronal'}
-  if(v=='explorar'&&!DB)v='inicio';
+  else if(h=='neuronal'){v='explorar';modo='neuronal'}
+  if((v=='explorar'||v=='secuencia')&&!DB)v='inicio';
+  if(v=='secuencia'){if(vista=='explorar')origen=modo;
+    if(h.startsWith('s-')){const ids=h.slice(2).split('-').filter(id=>DB.byId[id]);if(ids.length){seq=ids;omit.clear();save('arqa-secuencia',seq);save('arqa-omitidos',[]);seqChanged()}setHash('#secuencia')}}
   vista=v;$$('.view').forEach(s=>s.classList.toggle('on',s.id=='v-'+v));
   cerrarPrev();
+  if(v=='secuencia')paginaSeq();
   if(v!='explorar'){if(G)G.pauseAnimation();return}
-  ponerModo();
+  ponerModo();cuentaSeq();
   if(modo=='fichero'){if(/^F\d{3}$/.test(h)&&DB.byId[h])abrir(h,true);else if(selId)cerrarDet(true)}
-  else{if(h.startsWith('s-')){const ids=h.slice(2).split('-').filter(id=>DB.byId[id]);if(ids.length){seq=ids;save('arqa-secuencia',seq);vistaN='secuencia'}}
-    neuronal()}
+  else neuronal()
 }
 function ponerModo(){$$('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.modo==modo));
   $('#fichero').style.display=modo=='fichero'?'flex':'none';$('#neuronal').style.display=modo=='neuronal'?'block':'none';
   if(modo=='fichero'){if(G)G.pauseAnimation();layout()}}
-$$('.seg button').forEach(b=>b.onclick=()=>{location.hash=b.dataset.modo=='fichero'?(selId?selId:'fichero'):(seq.length&&vistaN=='secuencia'?'s-'+seq.join('-'):'neuronal')});
+$$('.seg button').forEach(b=>b.onclick=()=>{location.hash=b.dataset.modo=='fichero'?(selId?selId:'fichero'):'neuronal'});
 
 /* ===== créditos ===== */
 function creditos(){$('#voces').innerHTML=Object.values(DB.personas).map(p=>`<li class="voz"><b>${esc(p.nombre)}</b><small>${esc(p.cargo)}</small>${p.resena?`<p>${esc(p.resena)}</p>`:''}${(p.links||[]).filter(l=>/^https:\/\//.test(l.u)).map(l=>`<a href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.t)} ↗</a>`).join('')}</li>`).join('')}
@@ -248,9 +251,10 @@ function detalle(){const f=DB.byId[selId];if(!f)return;const p=persona(f),L=list
   const centro=`<div class="centro">
     <div class="nav"><button class="circ" data-nav="-1" aria-label="Anterior" ${i<=0?'disabled':''}>‹</button><span>${i+1} / ${L.length}</span><button class="circ" data-nav="1" aria-label="Siguiente" ${i>=L.length-1?'disabled':''}>›</button><button class="cerrar" data-cerrar>× CERRAR</button></div>
     <div class="vid" id="cvid" data-f="${f.id}" data-play="${f.id}" role="button" tabindex="0" aria-label="Ver el video"></div>
-    <div class="botones"><button class="bt" data-hd="${f.id}">[ HD ]</button><button class="bt" data-full="${f.id}">[ FULL ]</button><button class="bt" data-seq="${f.id}">[ ${enSeq?'✓ EN TU SECUENCIA':'+ SECUENCIA'} ]</button>${seq.length>1?`<button class="bt" data-cadena>[ ▶ TU SECUENCIA · ${seq.length} ]</button>`:''}</div>
+    <div class="botones"><button class="bt" data-full="${f.id}">[ FULL ]</button><button class="bt" data-seq="${f.id}">[ ${enSeq?'✓ EN TU SECUENCIA':'+ SECUENCIA'} ]</button>${seq.length?`<button class="bt" data-cadena>[ TU SECUENCIA · ${seq.length} ]</button>`:''}</div>
     <div class="ficha-mini"><b>${esc(f.ti)}</b><span>${esc(p.nombre)} · ${mmss(f.d)}</span></div>
     ${f.x?`<details class="pl" style="width:100%"><summary>Lo que dice</summary><p class="quote">${esc(f.x)}</p>${f.a?`<p class="warn">${esc(f.a)}</p>`:''}</details>`:''}
+    ${citaHTML(f,'width:100%')}
   </div>`;
   $('#fdet').innerHTML=tel
     ?`<div class="det">${centro}<div class="col"><details class="pl"><summary>Temas y relaciones</summary>${temasH}</details><details class="pl"><summary>Misma voz · ${voz.length}</summary>${vozH}</details></div></div>`
@@ -259,14 +263,14 @@ function detalle(){const f=DB.byId[selId];if(!f)return;const p=persona(f),L=list
   $('#fdet').scrollTop=0;
   const a=$('#fdet .it.ahora');if(a&&!tel)a.scrollIntoView({block:'nearest'});
 }
-$('#fdet').addEventListener('click',e=>{const t=e.target.closest('[data-nav],[data-cerrar],[data-play],[data-hd],[data-full],[data-seq],[data-cadena],[data-f],[data-t]');if(!t)return;
+$('#fdet').addEventListener('click',e=>{const t=e.target.closest('[data-nav],[data-cerrar],[data-play],[data-full],[data-seq],[data-cadena],[data-copiar],[data-f],[data-t]');if(!t)return;
+  if(t.dataset.copiar)return copiarCita(t);
   if(t.dataset.nav){const L=lista(),i=L.findIndex(x=>x.id==selId),j=i+ +t.dataset.nav;if(L[j])abrir(L[j].id);return}
   if('cerrar' in t.dataset)return cerrarDet();
   if(t.dataset.play){const f=DB.byId[t.dataset.play];if(PREVIEW||!f.v)return abrirVisor(f.id);if(!t.querySelector('iframe'))t.innerHTML=`<iframe src="${esc(embed(f,true))}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(f.ti)}"></iframe>`;return}
-  if(t.dataset.hd)return abrirVisor(t.dataset.hd);
   if(t.dataset.full){abrirVisor(t.dataset.full);pantallaCompleta();return}
   if(t.dataset.seq){toggleSeq(t.dataset.seq);detalle();return}
-  if('cadena' in t.dataset)return abrirVisor(seq[0],seq.slice());
+  if('cadena' in t.dataset){location.hash='#secuencia';return}
   if(t.dataset.f)return abrir(t.dataset.f);
   if(t.dataset.t){tema(t.dataset.t);detalle()}});
 $('#fdet').addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.target.dataset.play){e.preventDefault();e.target.click()}});
@@ -275,9 +279,9 @@ addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;
   if(vista=='explorar'&&modo=='fichero'&&selId&&!$('#visor').classList.contains('on')&&(e.key=='ArrowLeft'||e.key=='ArrowRight')){
     const L=lista(),i=L.findIndex(x=>x.id==selId),j=i+(e.key=='ArrowLeft'?-1:1);if(L[j]){e.preventDefault();abrir(L[j].id)}}});
 
-/* ===== visor HD (fondo negro, sin bordes; encadena la secuencia y se cierra al terminar) ===== */
-const V={cadena:null,i:0,timer:null,player:null,id:null};
-function abrirVisor(id,cadena){const v=$('#visor');V.cadena=cadena&&cadena.length>1?cadena:null;V.i=V.cadena?Math.max(0,V.cadena.indexOf(id)):0;
+/* ===== visor (fondo negro, sin bordes; encadena la secuencia y se cierra al terminar) ===== */
+const V={cadena:null,i:0,timer:null,player:null,id:null,fin:null};
+function abrirVisor(id,cadena,fin){const v=$('#visor');V.fin=fin||null;V.cadena=cadena&&cadena.length>1?cadena:null;V.i=V.cadena?Math.max(0,V.cadena.indexOf(id)):0;
   v.classList.add('on');requestAnimationFrame(()=>v.classList.add('vis'));enVisor(id);$('#vcerrar').focus()}
 function enVisor(id){const f=DB.byId[id];if(!f)return;V.id=id;pararVisor();const p=persona(f),box=$('#vvid');
   $('#vpos').textContent=(V.cadena?`${V.i+1} / ${V.cadena.length} · `:'')+f.ti+' · '+p.nombre;$('#vprog').style.width='0';
@@ -289,10 +293,10 @@ function enVisor(id){const f=DB.byId[id];if(!f)return;V.id=id;pararVisor();const
   sdk().then(Vm=>{if(V.id!=id||!Vm)return;const pl=new Vm.Player(box.querySelector('iframe'));V.player=pl;
     pl.on('timeupdate',d=>{$('#vprog').style.width=(d.percent*100)+'%'});pl.on('ended',terminado)}).catch(()=>{})}
 function pararVisor(){clearInterval(V.timer);V.timer=null;if(V.player){try{V.player.off('ended');V.player.off('timeupdate')}catch(e){}V.player=null}}
-function terminado(){pararVisor();if(V.cadena&&V.i<V.cadena.length-1)return mover(1);cerrarVisor()}
+function terminado(){pararVisor();if(V.cadena&&V.i<V.cadena.length-1)return mover(1);const fin=V.fin;cerrarVisor();if(fin)fin()}
 function mover(d){const j=V.i+d;if(!V.cadena||j<0||j>=V.cadena.length)return;const fu=$('#fundido');fu.classList.add('on');
   setTimeout(()=>{V.i=j;enVisor(V.cadena[j]);fu.classList.remove('on')},QUIETO?0:600)}
-function cerrarVisor(){pararVisor();V.id=null;const v=$('#visor');v.classList.remove('vis');if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});
+function cerrarVisor(){pararVisor();V.id=null;V.fin=null;const v=$('#visor');v.classList.remove('vis');if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});
   setTimeout(()=>{if(!v.classList.contains('vis')){v.classList.remove('on');$('#vvid').innerHTML=''}},QUIETO?0:500)}
 function pantallaCompleta(){const v=$('#visor');(v.requestFullscreen||v.webkitRequestFullscreen)?.call(v)?.catch?.(()=>{})}
 $('#vcerrar').onclick=cerrarVisor;
@@ -302,10 +306,52 @@ $('#visor').addEventListener('click',e=>{if(e.target.id=='visor')cerrarVisor()})
 /* ===== tu secuencia (compartida por las dos vistas) ===== */
 function toggleSeq(id){const i=seq.indexOf(id);if(i<0){seq.push(id);toast(fondoPlano(DB.byId[id]),`Agregado a tu secuencia · ${seq.length}`)}else{seq.splice(i,1);if(cur>=seq.length)cur=Math.max(0,seq.length-1)}seqChanged()}
 function seqChanged(){save('arqa-secuencia',seq);if(cur>=seq.length)cur=Math.max(0,seq.length-1);
-  if(modo=='neuronal'&&vista=='explorar'&&vistaN=='secuencia')setHash(seq.length?'#s-'+seq.join('-'):'#neuronal');
+  [...omit].forEach(id=>{if(!seq.includes(id))omit.delete(id)});save('arqa-omitidos',[...omit]);cuentaSeq();if(vista=='secuencia')paginaSeq();
   if(G){gdata.links=BASE.concat(seqLinks());G.graphData(gdata);etiquetasSeq();refreshG()}else if(modo=='neuronal')panelN()}
 const fondoPlano=f=>mix(temasDe(f).filter(t=>sel.has(t)).length?temasDe(f).filter(t=>sel.has(t)):[f.t]);
 let tt;function toast(c,msg){const t=$('#toast');t.querySelector('i').style.background=c;t.querySelector('span').textContent=msg;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),3200)}
+
+
+/* ===== cita APA 7 de cada fragmento (año y sitio: cambiar aquí) ===== */
+const CITA={anio:2026,obra:'ARQ.A: Arquitectas y archivo',editorial:'Dereojo Comunicaciones',url:'https://arqa.dereojo.cl/#'};
+function autorAPA(p){const t=String(p.nombre||'').trim().split(/\s+/);if(t.length<2)return t[0]||'';return `${t.slice(1).join(' ')}, ${t[0][0]}.`}
+function cita(f){const p=persona(f);
+  return {html:`${esc(autorAPA(p))} (${CITA.anio}). <i>${esc(f.ti)}</i> [Fragmento de entrevista en video]. En <i>${esc(CITA.obra)}</i>. ${esc(CITA.editorial)}. ${esc(CITA.url+f.id)}`,
+    txt:`${autorAPA(p)} (${CITA.anio}). ${f.ti} [Fragmento de entrevista en video]. En ${CITA.obra}. ${CITA.editorial}. ${CITA.url+f.id}`}}
+function citaHTML(f,st){return `<details class="pl"${st?` style="${st}"`:''}><summary>Cómo citar · APA</summary><p class="cita">${cita(f).html}</p><button class="copiar" data-copiar="${f.id}">[ COPIAR CITA ]</button></details>`}
+function copiarCita(b){const c=cita(DB.byId[b.dataset.copiar]);let pr;
+  try{pr=window.ClipboardItem?navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([c.html],{type:'text/html'}),'text/plain':new Blob([c.txt],{type:'text/plain'})})]):navigator.clipboard.writeText(c.txt)}catch(e){pr=Promise.reject()}
+  pr.then(()=>{b.textContent='[ ✓ CITA COPIADA ]'}).catch(()=>{const sel=getSelection(),r=document.createRange();r.selectNodeContents(b.previousElementSibling);sel.removeAllRanges();sel.addRange(r);b.textContent='[ SELECCIONADA: COPIA CON CTRL+C ]'})
+  .finally(()=>setTimeout(()=>{b.textContent='[ COPIAR CITA ]'},2600))}
+
+/* ===== página Tu secuencia: elegir qué ver, reproducir y volver ===== */
+function cuentaSeq(){const n=$('#nSeq');if(n)n.textContent=seq.length?' · '+seq.length:''}
+function confirmarLimpiar(b){if(b.dataset.ok)return true;b.dataset.ok='1';const t=b.textContent;b.textContent='¿Seguro? Toca de nuevo';
+  setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent=t}},4000);return false}
+function limpiarSeq(){seq=[];cur=0;omit.clear();seqChanged();if(G&&modo=='neuronal')panelN()}
+const elegidos=()=>seq.filter(id=>!omit.has(id));
+function volverOrigen(){location.hash=origen=='neuronal'?'#neuronal':'#fichero'}
+function paginaSeq(){const box=$('#msq');if(!box||!DB)return;
+  if(!seq.length){box.innerHTML=`<h1>Tu secuencia</h1><div class="vacia"><p>Todavía no has elegido fragmentos. En el archivo o en la sinapsis, toca <b>+ SECUENCIA</b> en cualquier fragmento y vuelve aquí para verlos en cadena.</p>
+    <div class="acc"><a href="#fichero">Explorar archivo</a><a href="#neuronal">Explorar sinapsis</a></div></div>`;return}
+  const el=elegidos(),tot=el.reduce((a,id)=>a+(DB.byId[id].d||0),0);
+  box.innerHTML=`<h1>Tu secuencia</h1>
+  <p class="res">${el.length} de ${seq.length} marcado${seq.length>1?'s':''} para ver · ${mmss(tot)}</p>
+  <div class="acc"><button class="main" data-sq="play" ${el.length?'':'disabled'}>▶ Ver ${el.length==seq.length?'todos':'los marcados'}</button>
+    <button data-sq="todos">${omit.size?'Marcar todos':'Desmarcar todos'}</button><button data-sq="share">Compartir</button><button class="peligro" data-sq="clear">Limpiar secuencia</button></div>
+  <p class="tc" id="seqMsg"></p>
+  <ol>${seq.map((id,i)=>{const g=DB.byId[id],no=omit.has(id);return `<li class="${no?'no':''}"><label><input type="checkbox" data-chk="${id}" ${no?'':'checked'}><span class="n">${i+1}</span><i class="mr" style="background:${fondo(g)}"></i><span class="t"><b>${esc(g.ti)}</b><small>${esc(persona(g).nombre)} · ${mmss(g.d)}</small></span></label>
+    <span class="ord"><button class="mini" data-sup="${i}" aria-label="Subir" ${i?'':'disabled'}>↑</button><button class="mini" data-sdown="${i}" aria-label="Bajar" ${i<seq.length-1?'':'disabled'}>↓</button><button class="mini" data-sdel="${i}" aria-label="Quitar de la secuencia">×</button></span></li>`}).join('')}</ol>`}
+$('#msq').addEventListener('change',e=>{const id=e.target.dataset.chk;if(!id)return;e.target.checked?omit.delete(id):omit.add(id);save('arqa-omitidos',[...omit]);paginaSeq()});
+$('#msq').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.sq=='play'){const el=elegidos();if(el.length)abrirVisor(el[0],el,volverOrigen);return}
+  if(d.sq=='todos'){if(omit.size)omit.clear();else seq.forEach(id=>omit.add(id));save('arqa-omitidos',[...omit]);return paginaSeq()}
+  if(d.sq=='clear'){if(confirmarLimpiar(b))limpiarSeq();return}
+  if(d.sq=='share'){const m=$('#seqMsg'),url='https://arqa.dereojo.cl/#s-'+seq.join('-');
+    (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>{m.textContent='Enlace copiado: quien lo abra verá tu misma secuencia.'}).catch(()=>{m.textContent=url});return}
+  if(d.sup)return mover2(+d.sup,-1);if(d.sdown)return mover2(+d.sdown,1);
+  if(d.sdel){const i=+d.sdel;seq.splice(i,1);if(cur>i)cur--;return seqChanged()}});
+$('#seqVolver').onclick=volverOrigen;
 
 /* ===== NEURONAL (universo 3D) ===== */
 let G=null,gdata,BASE,IDX,labels=[],seqLabels=[],focusId=null,selVoz=null,vistaN='archivo',cargando=false;
@@ -430,8 +476,9 @@ function fichaN(id){const f=DB.byId[id],p=persona(f),rel=DB.rel[id]||[];
   <div class="k">${esc(DB.temas[f.t].nombre)}</div><h2>${esc(f.ti)}</h2>
   <div class="tc">${esc(p.nombre)} · ${esc(p.cargo)} · ${mmss(f.d)}</div>
   <div class="vpanel" data-f="${f.id}" data-vplay="${f.id}" role="button" tabindex="0" aria-label="Ver el video"></div>
-  <div class="botones" style="justify-content:flex-start"><button class="bt" data-hd="${f.id}">[ HD ]</button><button class="bt" data-add="${f.id}">[ ${seq.includes(id)?'✓ EN TU SECUENCIA':'+ SECUENCIA'} ]</button><button class="bt" data-fich="${f.id}">[ EN EL FICHERO ]</button></div>
+  <div class="botones" style="justify-content:flex-start"><button class="bt" data-full="${f.id}">[ FULL ]</button><button class="bt" data-add="${f.id}">[ ${seq.includes(id)?'✓ EN TU SECUENCIA':'+ SECUENCIA'} ]</button><button class="bt" data-fich="${f.id}">[ EN EL FICHERO ]</button></div>
   ${f.x?`<p class="quote">${esc(f.x)}</p>`:''}${f.a?`<p class="warn">${esc(f.a)}</p>`:''}
+  ${citaHTML(f)}
   ${rel.length?`<details class="pl" open><summary>Dialoga o contrasta · ${rel.length}</summary>${rel.map(([k,o,m])=>itemN(DB.byId[o],`${k=='d'?'dialoga':'contrasta'} · ${esc(persona(DB.byId[o]).nombre)} — ${esc(m)}`)).join('')}</details>`:''}
   <details class="pl"><summary>Temas · ${temasDe(f).length}</summary>${temasDe(f).map(t=>`<button class="chip" data-t="${t}" style="--c:${PALETA[t]}"><i></i>${esc(DB.temas[t].nombre)}${sel.has(t)?' · encendido':''}</button>`).join('')}</details>
   <details class="pl"><summary>Misma voz · ${FR.filter(g=>g.p==f.p).length}</summary>${FR.filter(g=>g.p==f.p&&g.id!=f.id).map(g=>itemN(g,`${esc(DB.temas[g.t].nombre)} · ${mmss(g.d)}`)).join('')}</details>
@@ -439,7 +486,7 @@ function fichaN(id){const f=DB.byId[id],p=persona(f),rel=DB.rel[id]||[];
 function secuenciaHTML(){if(!seq.length)return `<h2>Tu secuencia</h2><p class="tc">Arma tu propio recorrido por el archivo. Toca <b>+</b> junto a cualquier fragmento, o [ + SECUENCIA ] en su ficha, y se irán encadenando en el orden que elijas. En el universo, un hilo blanco numerado los une.</p>`;
   const tot=seq.reduce((a,id)=>a+(DB.byId[id].d||0),0);
   return `<h2>Tu secuencia</h2><div class="tc">${seq.length} fragmento${seq.length>1?'s':''} · ${Math.round(tot/60)} min</div>
-  <div class="ctrl"><button class="main" data-act="play">Reproducir en cadena</button><button data-act="share">Compartir</button><button data-act="clear">Vaciar</button></div><p class="tc" id="shareMsg"></p>
+  <div class="ctrl"><button class="main" data-act="pagina">Elegir y reproducir</button><button data-act="share">Compartir</button><button data-act="clear">Limpiar secuencia</button></div><p class="tc" id="shareMsg"></p>
   ${seq.map((id,i)=>{const g=DB.byId[id];return `<div class="sq${i==cur?' cur':''}"><span class="n">${i+1}</span>${itemF(g,esc(persona(g).nombre))}<button class="mini" data-up="${i}" aria-label="Subir">↑</button><button class="mini" data-down="${i}" aria-label="Bajar">↓</button><button class="mini" data-del="${i}" aria-label="Quitar">×</button></div>`}).join('')}
   ${sugerencias().length?`<details class="pl" open><summary>Para seguir el hilo</summary>${sugerencias().map(([id,why])=>itemN(DB.byId[id],`${esc(persona(DB.byId[id]).nombre)} · ${why}`)).join('')}</details>`:''}`}
 function sugerencias(){const last=seq[seq.length-1];if(!last)return[];const out=[];
@@ -448,19 +495,20 @@ function sugerencias(){const last=seq[seq.length-1];if(!last)return[];const out=
 function mover2(i,d){const j=i+d;if(j<0||j>=seq.length)return;[seq[i],seq[j]]=[seq[j],seq[i]];if(cur==i)cur=j;else if(cur==j)cur=i;seqChanged()}
 P.addEventListener('click',e=>{const t=e.target.closest('button,[data-vplay]');if(!t)return;const d=t.dataset;
   if('asa' in d)return P.classList.toggle('alto');
-  if(d.vn){vistaN=d.vn;focusId=null;if(vistaN=='secuencia'){setHash(seq.length?'#s-'+seq.join('-'):'#neuronal');if(G&&seq.length)G.zoomToFit(900,80,n=>seq.includes(n.id))}else setHash('#neuronal');if(G)G.nodeColor(G.nodeColor());return panelN()}
+  if(d.vn){vistaN=d.vn;focusId=null;if(vistaN=='secuencia'){setHash('#neuronal');if(G&&seq.length)G.zoomToFit(900,80,n=>seq.includes(n.id))}else setHash('#neuronal');if(G)G.nodeColor(G.nodeColor());return panelN()}
   if('otro' in d){nuevoReto();return panelN()}
   if('volver' in d){focusId=null;if(G){G.nodeColor(G.nodeColor());G.zoomToFit(900,40,n=>nodeActivo(n)&&n.k!='r')}return panelN()}
   if('voz0' in d){selVoz=null;return aplicar()}
   if(d.vplay){const f=DB.byId[d.vplay];if(PREVIEW||!f.v)return abrirVisor(f.id);if(!t.querySelector('iframe'))t.innerHTML=`<iframe src="${esc(embed(f,true))}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(f.ti)}"></iframe>`;return}
-  if(d.hd)return abrirVisor(d.hd);
+  if(d.full){abrirVisor(d.full);pantallaCompleta();return}
+  if(d.copiar)return copiarCita(t);
   if(d.fich){location.hash='#'+d.fich;return}
   if(d.add){toggleSeq(d.add);return}
   if(d.up)return mover2(+d.up,-1);if(d.down)return mover2(+d.down,1);
   if(d.del){const i=+d.del;seq.splice(i,1);if(cur>i)cur--;return seqChanged()}
-  if(d.act){if(d.act=='play'&&seq.length)abrirVisor(seq[cur]||seq[0],seq);
-    if(d.act=='clear'){seq=[];cur=0;seqChanged()}
-    if(d.act=='share'){const m=$('#shareMsg'),url=location.href.split('#')[0]+'#s-'+seq.join('-');
+  if(d.act){if(d.act=='pagina'){location.hash='#secuencia';return}
+    if(d.act=='clear'){if(confirmarLimpiar(t))limpiarSeq();return}
+    if(d.act=='share'){const m=$('#shareMsg'),url='https://arqa.dereojo.cl/#s-'+seq.join('-');
       (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>{m.textContent='Enlace copiado: quien lo abra verá tu misma secuencia.'}).catch(()=>{m.textContent='Copia la dirección de esta página: guarda tu secuencia.'})}
     return}
   if(d.pair){sel=new Set(d.pair.split('+'));selVoz=null;focusId=null;return aplicar()}

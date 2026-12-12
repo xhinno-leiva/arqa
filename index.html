@@ -262,6 +262,34 @@ details.pl[open]>summary::after{content:"–"}
 .asa{display:none}
 .asa-b{width:100%;justify-content:center;padding:4px 0 6px}
 @media (max-width:760px){.solo-pc{display:none}.abierto .cuenta{display:none}}
+
+/* tu secuencia (página) */
+.dcha{display:flex;gap:8px;align-items:center}
+#irSeq{display:inline-flex;align-items:center;text-decoration:none;font-size:12.5px;letter-spacing:.18em}
+#irSeq span{margin-left:.5em}
+.msq h1{margin-bottom:.6em}
+.msq .res{text-align:center;color:var(--mute);font-size:14px;margin:0 0 18px}
+.msq .acc{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:0 0 22px}
+.msq .acc button,.msq .acc a{border:1px solid var(--line);border-radius:999px;padding:8px 16px;min-height:40px;font:400 13px Archivo,sans-serif;letter-spacing:.12em;text-decoration:none;color:var(--ink)}
+.msq .acc .main{background:var(--ink);color:var(--deep);border-color:var(--ink)}
+.msq .acc .main:disabled{opacity:.35}
+.msq .acc .peligro:hover{border-color:#e3242b;color:#ff8f8f}
+.msq ol{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
+.msq li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.msq li.no{opacity:.45}
+.msq label{display:flex;align-items:center;gap:12px;flex:1;cursor:pointer;min-width:0}
+.msq input[type=checkbox]{width:20px;height:20px;accent-color:#e9e7e1;flex:none}
+.msq .n{font:600 13px "Archivo Narrow",sans-serif;width:20px;text-align:center;color:var(--mute);flex:none}
+.msq .mr{margin-top:0}
+.msq .t{min-width:0}.msq .t b{font-weight:400;display:block}.msq .t small{color:var(--mute);font-size:13px}
+.msq .ord{display:flex;gap:4px;flex:none}
+.msq #seqMsg{text-align:center;min-height:1.4em}
+.msq .vacia{text-align:center}
+.cita{font-size:14px;line-height:1.55;color:#d9d6cf;margin:6px 0 8px;padding-left:1.6em;text-indent:-1.6em;user-select:text}
+.cita i{font-style:italic}
+.copiar{font-size:12.5px;letter-spacing:.14em;color:var(--mute);min-height:34px}
+.copiar:hover{color:var(--ink)}
+@media (max-width:760px){#irSeq{font-size:11px;letter-spacing:.1em;padding:6px 10px}.msq .ord .mini{min-width:34px}}
 </style>
 </head>
 <body>
@@ -299,7 +327,7 @@ details.pl[open]>summary::after{content:"–"}
     <p>Una vista ordenada, como un catálogo. Cada rectángulo es un fragmento: la mitad de arriba lleva el color de su tema principal y la de abajo, los colores de los temas con que se cruza. En el menú de temas puedes encender uno o varios y solo quedarán activos los fragmentos que los tocan. Pasa el puntero, o el dedo en el teléfono, sobre un rectángulo para ver su miniatura; tócalo y el video se abre abajo, con sus temas a un lado, las otras entrevistas de la misma persona al otro y marcados en la grilla todos los fragmentos con que se relaciona.</p>
     <h3><a href="#neuronal" style="text-decoration:none">Explorar sinapsis</a></h3>
     <p>Aquí el archivo es un juego. Los fragmentos flotan como neuronas unidas por hilos: los de color los atan a sus temas, los que llevan luz unen fragmentos que dialogan y los rojos, fragmentos que se contradicen. Enciende dos temas y mira qué color nace donde se cruzan, como al mezclar pinturas: amarillo con azul da verde. Hay decenas de mezclas escondidas en las entrevistas; cada una que descubres se guarda en tu paleta, y el juego te propone retos para encontrar las que faltan.</p>
-    <p>También puedes ser tú quien edita. Toca + en cualquier fragmento para sumarlo a tu secuencia: un hilo blanco numerado los irá uniendo en el orden que elijas. Luego reprodúcela en cadena como si fuera tu propio documental, o comparte el enlace para que otra persona vea el mismo recorrido.</p>
+    <p>También puedes ser tú quien edita. Toca + en cualquier fragmento para sumarlo a tu secuencia: un hilo blanco numerado los irá uniendo en el orden que elijas. En la página <a href="#secuencia">Tu secuencia</a> marcas cuáles quieres ver, los reproduces en cadena como si fuera tu propio documental y, al terminar, vuelves a donde estabas. También puedes compartir el enlace para que otra persona vea el mismo recorrido.</p>
   </article></div>
 </section>
 
@@ -311,6 +339,7 @@ details.pl[open]>summary::after{content:"–"}
       <dt>Realización</dt><dd>Xhinno Leiva &amp; Patricio Muñoz G.</dd>
       <dt>Producción Ejecutiva</dt><dd>Patricio Muñoz G.</dd>
       <dt>Producción</dt><dd>Paulina Micelli &amp; Xhinno Leiva</dd>
+      <dt>Asistente de Producción</dt><dd>Zoé Leiva</dd>
       <dt>Asesora de Contenidos</dt><dd>Amarí Peliowski</dd>
       <dt>Idea Original</dt><dd>Manuela Tromben &amp; Patricio Muñoz</dd>
       <dt>Dirección de Fotografía</dt><dd>Pedro Micelli</dd>
@@ -332,11 +361,16 @@ details.pl[open]>summary::after{content:"–"}
   </article></div>
 </section>
 
+<section class="view" id="v-secuencia" aria-label="Tu secuencia">
+  <div class="bar"><a class="mn" href="#menu">Menú</a><span class="logo"><b>ARQ</b><i></i><span>A</span></span><button class="mn" id="seqVolver">← Volver</button></div>
+  <div class="texto"><article class="msq" id="msq"></article></div>
+</section>
+
 <section class="view" id="v-explorar" aria-label="Explorar archivos">
   <div class="bar">
     <a class="mn" href="#menu">Menú</a>
     <div class="seg" role="group" aria-label="Forma de ver"><button data-modo="fichero" aria-pressed="true">ARCHIVO</button><button data-modo="neuronal" aria-pressed="false">SINAPSIS</button></div>
-    <button class="pill solo-tel" id="abreFiltros">Temas</button><span class="solo-pc" style="width:44px"></span>
+    <span class="dcha"><button class="pill solo-tel" id="abreFiltros">Temas</button><a class="pill" id="irSeq" href="#secuencia">SECUENCIA<span id="nSeq"></span></a></span>
   </div>
 
   <aside class="filtros" id="filtros" aria-label="Temas">
@@ -374,6 +408,6 @@ details.pl[open]>summary::after{content:"–"}
 </div>
 <div class="toast" id="toast" role="status"><i></i><span></span></div>
 
-<script src="app.js?v=20261212e"></script>
+<script src="app.js?v=20261212f"></script>
 </body>
 </html>
