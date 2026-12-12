@@ -117,8 +117,10 @@ function rostros(){if(QUIETO)return;const wrap=$('#logoWrap'),caps=$$('#logoWrap
     const m=document.createElement('canvas');m.width=cv.width;m.height=cv.height;const g=m.getContext('2d');g.scale(dpr,dpr);g.fillStyle='#fff';g.textBaseline='alphabetic';
     base.querySelectorAll('b,span').forEach(el=>{const t=el.firstChild;if(!t||t.nodeType!=3)return;const cs=getComputedStyle(el);
       g.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const rg=document.createRange();
-      for(let k=0;k<t.length;k++){rg.setStart(t,k);rg.setEnd(t,k+1);const q=rg.getBoundingClientRect(),ch=t.data[k],mm=g.measureText(ch);
-        g.fillText(ch,q.left-r.left,q.top-r.top+(mm.fontBoundingBoxAscent||q.height*.8))}});
+      /* línea base real, medida en la página con una sonda de alto cero */
+      const sd=document.createElement('em');sd.style.cssText='display:inline-block;width:0;height:0;vertical-align:baseline';el.appendChild(sd);const yb=sd.getBoundingClientRect().bottom-r.top;sd.remove();
+      for(let k=0;k<t.length;k++){rg.setStart(t,k);rg.setEnd(t,k+1);const q=rg.getBoundingClientRect(),ch=t.data[k];
+        g.fillText(ch,q.left-r.left,yb)}});
     mask=m};
   addEventListener('resize',()=>{if(mask)hacerMascara()});
   const cuadro=()=>{if(!vid||!mask){raf=0;return}const W=cv.width,H=cv.height;
