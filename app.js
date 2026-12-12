@@ -313,7 +313,7 @@ let tt;function toast(c,msg){const t=$('#toast');t.querySelector('i').style.back
 
 
 /* ===== cita APA 7 de cada fragmento (año y sitio: cambiar aquí) ===== */
-const CITA={anio:2026,obra:'ARQ.A: Arquitectas y archivo',editorial:'Dereojo Comunicaciones',url:'https://arqa.dereojo.cl/#'};
+const CITA={anio:2027,obra:'ARQ.A: Arquitectas y archivo',editorial:'Dereojo Comunicaciones',url:'https://arqa.dereojo.cl/#'};
 function autorAPA(p){const t=String(p.nombre||'').trim().split(/\s+/);if(t.length<2)return t[0]||'';return `${t.slice(1).join(' ')}, ${t[0][0]}.`}
 function cita(f){const p=persona(f);
   return {html:`${esc(autorAPA(p))} (${CITA.anio}). <i>${esc(f.ti)}</i> [Fragmento de entrevista en video]. En <i>${esc(CITA.obra)}</i>. ${esc(CITA.editorial)}. ${esc(CITA.url+f.id)}`,
