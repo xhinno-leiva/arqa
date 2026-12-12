@@ -64,7 +64,7 @@ function sdk(){return SDK??=new Promise((ok,no)=>{if(PREVIEW)return no();const s
   s.src='https://cdn.jsdelivr.net/npm/@vimeo/player@2/dist/player.min.js';s.onload=()=>ok(window.Vimeo);s.onerror=no;document.head.appendChild(s)})}
 
 /* ===== carga ===== */
-fetch('datos.json?v=20261212c').then(r=>r.json()).then(d=>{DB=d;preparar();route()}).catch(()=>{route();const g=$('#grid');if(g)g.textContent='No se pudieron cargar los datos.'});
+fetch('datos.json?v=20261212d').then(r=>r.json()).then(d=>{DB=d;preparar();route()}).catch(()=>{route();const g=$('#grid');if(g)g.textContent='No se pudieron cargar los datos.'});
 addEventListener('hashchange',route);
 
 function preparar(){
