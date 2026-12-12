@@ -292,11 +292,11 @@ details.pl[open]>summary::after{content:"–"}
 @media (max-width:760px){#irSeq{font-size:11px;letter-spacing:.1em;padding:6px 10px}.msq .ord .mini{min-width:34px}}
 
 /* portada: logos bajo el enter, en el gris del enter */
-.firmas{display:flex;align-items:center;justify-content:center;gap:56px;margin-top:clamp(28px,9vh,96px)}
+.firmas{position:fixed;left:0;right:0;bottom:clamp(28px,8vh,80px);display:flex;align-items:center;justify-content:center;gap:56px}
 .firmas span{display:block;background:var(--mute);-webkit-mask:var(--u) center/contain no-repeat;mask:var(--u) center/contain no-repeat}
 .firmas .m{--u:url(img/mincap.png);height:40px;aspect-ratio:323/295}
 .firmas .d{--u:url(img/dereojo.png);height:46px;aspect-ratio:304/400}
-@media (max-width:760px){.firmas{margin-top:clamp(24px,7vh,60px)}}
+@media (max-width:760px){.firmas{bottom:clamp(24px,7vh,56px)}}
 </style>
 </head>
 <body>
@@ -309,8 +309,8 @@ details.pl[open]>summary::after{content:"–"}
       <div class="logo rost" aria-hidden="true"><b>ARQ</b><i></i><span>A</span></div>
     </div>
     <a class="enter" href="#menu">[ enter ]</a>
-    <div class="firmas"><span class="m" role="img" aria-label="Ministerio de las Culturas, las Artes y el Patrimonio, Gobierno de Chile"></span><span class="d" role="img" aria-label="dereojo comunicaciones"></span></div>
   </div>
+  <div class="firmas"><span class="m" role="img" aria-label="Ministerio de las Culturas, las Artes y el Patrimonio, Gobierno de Chile"></span><span class="d" role="img" aria-label="dereojo comunicaciones"></span></div>
 </section>
 
 <section class="view" id="v-menu" aria-label="Menú">
