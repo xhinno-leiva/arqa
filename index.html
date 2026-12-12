@@ -310,6 +310,10 @@ details.pl[open]>summary::after{content:"–"}
   #v-explorar .bar .seg button{padding:8px 12px;font-size:11px;letter-spacing:.16em}
   #fichero:not(.abierto) .seqgrid.si{display:inline-block;margin-top:14px;font:400 12.5px Archivo,sans-serif;letter-spacing:.2em;color:var(--ink);text-decoration:none;padding:10px 6px}
 }
+
+/* tooltip de botones */
+#tipb{position:fixed;z-index:9999;max-width:260px;padding:7px 11px;border-radius:4px;background:#e9e7e1;color:#121921;font:400 12.5px/1.35 Archivo,sans-serif;letter-spacing:.02em;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+#tipb[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -407,7 +411,7 @@ details.pl[open]>summary::after{content:"–"}
   <div class="zona" id="fichero">
     <div class="ftop">
       <div class="cuenta"><b id="nSel">112</b><span>fragmentos seleccionados</span></div>
-      <div class="grid" id="grid" role="list" aria-label="Fragmentos"></div>
+      <div class="grid" id="grid" role="group" aria-label="Fragmentos del archivo. Muévete con las flechas y abre con Enter."></div>
       <a class="seqgrid" id="seqGrid" href="#secuencia">[ TU SECUENCIA · <span>0</span> ]</a>
       <div class="leyenda"><span><i></i>misma voz</span><span class="d"><i></i>dialoga o contrasta</span><span>encendidos: comparten un tema</span><span class="tenue"><i></i>activos sin relación</span></div>
     </div>
@@ -432,6 +436,6 @@ details.pl[open]>summary::after{content:"–"}
 </div>
 <div class="toast" id="toast" role="status"><i></i><span></span></div>
 
-<script src="app.js?v=20261212i"></script>
+<script src="app.js?v=20261212j"></script>
 </body>
 </html>

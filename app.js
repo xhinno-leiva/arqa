@@ -179,8 +179,9 @@ const lista=()=>FR.filter(pasa);
 const COLS=14;
 let RECTS=[];
 function ficheroGrid(){const g=$('#grid');
-  g.innerHTML=FR.map(f=>`<button class="r" role="listitem" data-id="${f.id}" style="background:${fondo(f)}" aria-label="${esc(f.id)} · ${esc(f.ti)} · ${esc(persona(f).nombre)}"></button>`).join('');
-  RECTS=[...g.children];g.style.touchAction='none';
+  g.innerHTML=FR.map(f=>`<button class="r" tabindex="-1" data-id="${f.id}" style="background:${fondo(f)}" aria-label="${esc(f.id)} · ${esc(f.ti)} · ${esc(persona(f).nombre)}"></button>`).join('');
+  RECTS=[...g.children];g.style.touchAction='none';rovingGrid();
+  g.addEventListener('keydown',navGrid);
   g.addEventListener('pointerover',e=>{if(e.pointerType=='touch')return;const r=e.target.closest('.r');if(r)verPrev(r)});
   g.addEventListener('pointerleave',()=>cerrarPrev());
   g.addEventListener('focusin',e=>{const r=e.target.closest('.r');if(r&&r.matches(':focus-visible'))verPrev(r)});
@@ -216,8 +217,9 @@ function marcar(){if(!RECTS.length)return;const s=selId&&DB.byId[selId],R=s&&rel
     off=!pasa(f);let lejos=false;
     if(s&&!off){const q=R(f);voz=q.voz;rel=q.rel;lejos=!(f.id==s.id||q.voz||q.rel||q.tema)}
     if(!off&&!lejos&&f.id!=selId)n++;
-    el.classList.toggle('off',off);el.classList.toggle('lejos',lejos);el.tabIndex=off?-1:0;el.classList.toggle('voz',!!voz);el.classList.toggle('rel',!!rel&&!voz);el.classList.toggle('sel',f.id==selId)});
-  $('#nSel').textContent=n;$('#nSel').nextElementSibling.textContent=s?'relacionados con este fragmento':'fragmentos seleccionados'}
+    el.classList.toggle('off',off);el.classList.toggle('lejos',lejos);el.classList.toggle('voz',!!voz);el.classList.toggle('rel',!!rel&&!voz);el.classList.toggle('sel',f.id==selId)});
+  $('#nSel').textContent=n;$('#nSel').nextElementSibling.textContent=s?'relacionados con este fragmento':'fragmentos seleccionados';
+  const sel=selId&&RECTS.find(r=>r.dataset.id==selId);if(sel&&!sel.classList.contains('off')){RECTS.forEach(r=>r.tabIndex=-1);sel.tabIndex=0}else rovingGrid()}
 
 /* miniatura con efecto Aladino: sale del rectángulo y se despliega */
 let prevId=null;
@@ -251,7 +253,7 @@ function detalle(){const f=DB.byId[selId];if(!f)return;const p=persona(f),L=list
   const centro=`<div class="centro">
     <div class="nav"><button class="circ" data-nav="-1" aria-label="Anterior" ${i<=0?'disabled':''}>‹</button><span>${i+1} / ${L.length}</span><button class="circ" data-nav="1" aria-label="Siguiente" ${i>=L.length-1?'disabled':''}>›</button><button class="cerrar" data-cerrar>× CERRAR</button></div>
     <div class="vid" id="cvid" data-f="${f.id}" data-play="${f.id}" role="button" tabindex="0" aria-label="Ver el video"></div>
-    <div class="botones"><button class="bt" data-full="${f.id}">[ FULL ]</button><button class="bt" data-seq="${f.id}">[ ${enSeq?'✓ EN TU SECUENCIA':'+ SECUENCIA'} ]</button>${seq.length?`<button class="bt" data-cadena>[ TU SECUENCIA · ${seq.length} ]</button>`:''}</div>
+    <div class="botones"><button class="bt" data-full="${f.id}" data-tip="Ver en pantalla completa">[ FULL ]</button><button class="bt" data-seq="${f.id}" data-tip="${enSeq?'Quitar de tu secuencia':'Sumar este fragmento a tu secuencia para verlo en cadena con otros'}">[ ${enSeq?'✓ EN TU SECUENCIA':'+ SECUENCIA'} ]</button>${seq.length?`<button class="bt" data-cadena data-tip="Ir a tu secuencia: elige qué ver y reprodúcelo">[ TU SECUENCIA · ${seq.length} ]</button>`:''}</div>
     <div class="ficha-mini"><b>${esc(f.ti)}</b><span>${esc(p.nombre)} · ${mmss(f.d)}</span></div>
     ${f.x?`<details class="pl" style="width:100%"><summary>Lo que dice</summary><p class="quote">${esc(f.x)}</p>${f.a?`<p class="warn">${esc(f.a)}</p>`:''}</details>`:''}
     ${citaHTML(f,'width:100%')}
@@ -312,6 +314,34 @@ const fondoPlano=f=>mix(temasDe(f).filter(t=>sel.has(t)).length?temasDe(f).filte
 let tt;function toast(c,msg){const t=$('#toast');t.querySelector('i').style.background=c;t.querySelector('span').textContent=msg;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),3200)}
 
 
+
+/* ===== grilla: un solo punto de tabulación, se recorre con flechas ===== */
+function rovingGrid(){const on=RECTS.filter(r=>!r.classList.contains('off'));const cur=RECTS.find(r=>r.tabIndex==0&&!r.classList.contains('off'))||RECTS.find(r=>r.dataset.id==selId)||on[0]||RECTS[0];
+  RECTS.forEach(r=>r.tabIndex=r===cur?0:-1)}
+function colsGrid(){const t=RECTS[0]?.offsetTop;let n=0;for(const r of RECTS){if(r.offsetTop!==t)break;n++}return Math.max(1,n)}
+function navGrid(e){const r=e.target.closest('.r');if(!r)return;const i=RECTS.indexOf(r),c=colsGrid();
+  const paso={ArrowRight:1,ArrowLeft:-1,ArrowDown:c,ArrowUp:-c}[e.key];let j=null;
+  if(paso){j=i;do{j+=paso}while(RECTS[j]&&RECTS[j].classList.contains('off'))}
+  else if(e.key=='Home')j=RECTS.findIndex(x=>!x.classList.contains('off'));
+  else if(e.key=='End'){j=RECTS.length-1;while(j>0&&RECTS[j].classList.contains('off'))j--}
+  else return;
+  e.preventDefault();e.stopPropagation();const n=RECTS[j];if(!n)return;RECTS.forEach(x=>x.tabIndex=-1);n.tabIndex=0;n.focus()}
+
+/* ===== tooltips: qué hace cada botón, al pasar el mouse o al llegar con el teclado ===== */
+const TIP=document.createElement('div');TIP.id='tipb';TIP.setAttribute('role','tooltip');TIP.hidden=true;document.body.appendChild(TIP);
+let tipEl=null,tipT=0;
+function verTip(el){const t=el.dataset.tip;if(!t)return;tipEl=el;TIP.textContent=t;TIP.hidden=false;TIP.style.left='0';TIP.style.top='0';
+  const r=el.getBoundingClientRect(),w=TIP.offsetWidth,h=TIP.offsetHeight;let x=r.left+r.width/2-w/2,y=r.top-h-8;
+  if(y<6)y=r.bottom+8;x=Math.max(6,Math.min(innerWidth-w-6,x));TIP.style.left=x+'px';TIP.style.top=y+'px';
+  TIP.id='tipb';el.setAttribute('aria-describedby','tipb')}
+function ocultarTip(){clearTimeout(tipT);TIP.hidden=true;if(tipEl)tipEl.removeAttribute('aria-describedby');tipEl=null}
+document.addEventListener('pointerover',e=>{if(e.pointerType=='touch')return;const el=e.target.closest('[data-tip]');if(el===tipEl)return;ocultarTip();if(el)tipT=setTimeout(()=>verTip(el),350)});
+document.addEventListener('pointerout',e=>{const el=e.target.closest('[data-tip]');if(el&&!el.contains(e.relatedTarget))ocultarTip()});
+document.addEventListener('focusin',e=>{const el=e.target.closest('[data-tip]');ocultarTip();if(el&&el.matches(':focus-visible'))verTip(el)});
+document.addEventListener('focusout',ocultarTip);
+addEventListener('keydown',e=>{if(e.key=='Escape'&&!TIP.hidden)ocultarTip()},true);
+addEventListener('scroll',ocultarTip,true);
+
 /* ===== cita APA 7 de cada fragmento (año y sitio: cambiar aquí) ===== */
 const CITA={anio:2027,obra:'ARQ.A: Arquitectas y archivo',editorial:'Dereojo Comunicaciones',url:'https://arqa.dereojo.cl/#'};
 function autorAPA(p){const t=String(p.nombre||'').trim().split(/\s+/);if(t.length<2)return t[0]||'';return `${t.slice(1).join(' ')}, ${t[0][0]}.`}
@@ -341,7 +371,7 @@ function paginaSeq(){const box=$('#msq');if(!box||!DB)return;
     <button data-sq="todos">${omit.size?'Marcar todos':'Desmarcar todos'}</button><button data-sq="share">Compartir</button><button class="peligro" data-sq="clear">Limpiar secuencia</button></div>
   <p class="tc" id="seqMsg"></p>
   <ol>${seq.map((id,i)=>{const g=DB.byId[id],no=omit.has(id);return `<li class="${no?'no':''}"><label><input type="checkbox" data-chk="${id}" ${no?'':'checked'}><span class="n">${i+1}</span><i class="mr" style="background:${fondo(g)}"></i><span class="t"><b>${esc(g.ti)}</b><small>${esc(persona(g).nombre)} · ${mmss(g.d)}</small></span></label>
-    <span class="ord"><button class="mini" data-sup="${i}" aria-label="Subir" ${i?'':'disabled'}>↑</button><button class="mini" data-sdown="${i}" aria-label="Bajar" ${i<seq.length-1?'':'disabled'}>↓</button><button class="mini" data-sdel="${i}" aria-label="Quitar de la secuencia">×</button></span></li>`}).join('')}</ol>`}
+    <span class="ord"><button class="mini" data-sup="${i}" aria-label="Subir" data-tip="Subir" ${i?'':'disabled'}>↑</button><button class="mini" data-sdown="${i}" aria-label="Bajar" data-tip="Bajar" ${i<seq.length-1?'':'disabled'}>↓</button><button class="mini" data-sdel="${i}" aria-label="Quitar de la secuencia" data-tip="Quitar de la secuencia">×</button></span></li>`}).join('')}</ol>`}
 $('#msq').addEventListener('change',e=>{const id=e.target.dataset.chk;if(!id)return;e.target.checked?omit.delete(id):omit.add(id);save('arqa-omitidos',[...omit]);paginaSeq()});
 $('#msq').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.sq=='play'){const el=elegidos();if(el.length)abrirVisor(el[0],el,volverOrigen);return}
@@ -450,7 +480,7 @@ function gameHTML(){initGame();const pct=Math.round(vistos.size/FR.length*100);
 const P=$('#panel');
 const asa=`<button class="solo-tel asa-b" data-asa aria-label="Agrandar o achicar el panel"><span class="asa"></span></button>`;
 const tabsN=()=>`<div class="tabs"><button data-vn="archivo" aria-pressed="${vistaN=='archivo'}">Archivo</button><button data-vn="secuencia" aria-pressed="${vistaN=='secuencia'}">Tu secuencia${seq.length?' · '+seq.length:''}</button></div>`;
-const addBtn=id=>`<button class="add" data-add="${id}" aria-pressed="${seq.includes(id)}" aria-label="${seq.includes(id)?'Quitar de':'Agregar a'} tu secuencia">${seq.includes(id)?'✓':'+'}</button>`;
+const addBtn=id=>`<button class="add" data-add="${id}" aria-pressed="${seq.includes(id)}" aria-label="${seq.includes(id)?'Quitar de':'Agregar a'} tu secuencia" data-tip="${seq.includes(id)?'Quitar de tu secuencia':'Sumar a tu secuencia'}">${seq.includes(id)?'✓':'+'}</button>`;
 const itemN=(f,extra)=>`<div class="row">${itemF(f,extra??`${esc(persona(f).nombre)} · ${mmss(f.d)}`)}${addBtn(f.id)}</div>`;
 function panelN(){if(!DB)return;let h=asa+tabsN();
   if(vistaN=='secuencia')h+=secuenciaHTML();
@@ -476,7 +506,7 @@ function fichaN(id){const f=DB.byId[id],p=persona(f),rel=DB.rel[id]||[];
   <div class="k">${esc(DB.temas[f.t].nombre)}</div><h2>${esc(f.ti)}</h2>
   <div class="tc">${esc(p.nombre)} · ${esc(p.cargo)} · ${mmss(f.d)}</div>
   <div class="vpanel" data-f="${f.id}" data-vplay="${f.id}" role="button" tabindex="0" aria-label="Ver el video"></div>
-  <div class="botones" style="justify-content:flex-start"><button class="bt" data-full="${f.id}">[ FULL ]</button><button class="bt" data-add="${f.id}">[ ${seq.includes(id)?'✓ EN TU SECUENCIA':'+ SECUENCIA'} ]</button><button class="bt" data-fich="${f.id}">[ EN EL FICHERO ]</button></div>
+  <div class="botones" style="justify-content:flex-start"><button class="bt" data-full="${f.id}" data-tip="Ver en pantalla completa">[ FULL ]</button><button class="bt" data-add="${f.id}" data-tip="${seq.includes(id)?'Quitar de tu secuencia':'Sumar este fragmento a tu secuencia para verlo en cadena con otros'}">[ ${seq.includes(id)?'✓ EN TU SECUENCIA':'+ SECUENCIA'} ]</button><button class="bt" data-fich="${f.id}" data-tip="Abrir este fragmento en Explorar archivo">[ EN EL FICHERO ]</button></div>
   ${f.x?`<p class="quote">${esc(f.x)}</p>`:''}${f.a?`<p class="warn">${esc(f.a)}</p>`:''}
   ${citaHTML(f)}
   ${rel.length?`<details class="pl" open><summary>Dialoga o contrasta · ${rel.length}</summary>${rel.map(([k,o,m])=>itemN(DB.byId[o],`${k=='d'?'dialoga':'contrasta'} · ${esc(persona(DB.byId[o]).nombre)} — ${esc(m)}`)).join('')}</details>`:''}
