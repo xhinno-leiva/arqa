@@ -338,7 +338,10 @@ function navGrid(e){const r=e.target.closest('.r');if(!r)return;const i=RECTS.in
   else if(e.key=='Home')j=RECTS.findIndex(x=>!x.classList.contains('off'));
   else if(e.key=='End'){j=RECTS.length-1;while(j>0&&RECTS[j].classList.contains('off'))j--}
   else return;
-  e.preventDefault();e.stopPropagation();const n=RECTS[j];if(!n)return;RECTS.forEach(x=>x.tabIndex=-1);n.tabIndex=0;n.focus()}
+  e.preventDefault();e.stopPropagation();const n=RECTS[j];if(!n)return;
+  /* con un fragmento abierto, las flechas lo mueven (no solo el foco): así no queda uno 'enganchado' */
+  if(selId&&!$('#visor').classList.contains('on')){abrir(n.dataset.id);cerrarPrev()}
+  RECTS.forEach(x=>x.tabIndex=-1);n.tabIndex=0;n.focus({preventScroll:!!selId})}
 
 /* ===== tooltips: qué hace cada botón, al pasar el mouse o al llegar con el teclado ===== */
 const TIP=document.createElement('div');TIP.id='tipb';TIP.setAttribute('role','tooltip');TIP.hidden=true;document.body.appendChild(TIP);
