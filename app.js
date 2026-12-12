@@ -107,7 +107,9 @@ function creditos(){$('#voces').innerHTML=Object.values(DB.personas).map(p=>`<li
 function rostros(){if(QUIETO)return;const wrap=$('#logoWrap'),caps=$$('#logoWrap .rost');if(!wrap||!caps.length)return;
   /* Orden aleatorio por visita. Para cada voz se busca, en este orden:
      rostros/<id>.mp4 (clip con movimiento), rostros/<id>.jpg, y la miniatura de Vimeo de su primer fragmento. */
-  const ids=Object.keys(DB.personas).map(k=>[Math.random(),k]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);let i=0,lado=0;
+  /* FOTOS: voces con captura propia en rostros/<id>.jpg; si la lista queda vacía rotan todas las voces */
+  const FOTOS=['ana_sugranyes','cazu_zegers','lake_sagaris','nicolas_mendez','olga_segovia','paula_velasco','pia_montealegre','pola_mora','soledad_larrain','soledad_zarate','veronica_arcos'];
+  const ids=(FOTOS.length?FOTOS:Object.keys(DB.personas)).map(k=>[Math.random(),k]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);let i=0,lado=0;
   const base=wrap.querySelector('.logo:not(.rost)');
   const cv=document.createElement('canvas');cv.className='rostv';cv.setAttribute('aria-hidden','true');wrap.appendChild(cv);const cx=cv.getContext('2d');
   let vid=null,raf=0,mask=null;
